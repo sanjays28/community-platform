@@ -1,0 +1,24 @@
+{
+  "$schema": "../schema/locales.schema.json",
+  "default": "en",
+  "enabled": [
+    "en",
+    "kn"
+  ],
+  "available": [
+    "en",
+    "kn",
+    "hi",
+    "ta",
+    "te",
+    "ml",
+    "mr",
+    "bn"
+  ],
+  "currency": {
+    "code": "INR",
+    "symbol": "Rs",
+    "grouping": "indian"
+  },
+  "timezone": "Asia/Kolkata"
+}

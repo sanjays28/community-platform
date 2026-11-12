@@ -1,0 +1,65 @@
+# Documentation site for CommunityOS (working name).
+# The docs/ folder is the only source. This site is a reader on top of it:
+# navigation, search and links are generated at build time by tools/docs-site/hooks.py,
+# so a new file under docs/ shows up without editing this file.
+site_name: CommunityOS documentation
+site_description: Single source of truth for requirements, specs, decisions and delivery
+docs_dir: docs
+site_dir: site
+use_directory_urls: false   # lets the built site open straight from disk (file://)
+strict: false               # CI runs mkdocs build --strict explicitly
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/weather-sunny, name: Light mode }
+
+plugins:
+  - search
+  - offline
+
+hooks:
+  - tools/docs-site/hooks.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: false
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+# Files under docs/ that are not pages are copied as they are (images, json, yaml, sql).
+# Hidden build output and tool caches never belong in docs/.
+exclude_docs: |
+  **/.DS_Store
+  **/.tmp/

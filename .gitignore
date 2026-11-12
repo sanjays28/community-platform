@@ -1,0 +1,58 @@
+# --- Secrets: never commit env files, only the example ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Node ---
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# --- Generated docs site (build output; docs/ is the source of truth, ADR-0001) ---
+/site/
+
+# --- gstack browser binary and runtime state (if present) ---
+.claude/skills/gstack/browse/dist/
+.gstack/
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# --- Editors ---
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Keys and certificates (safety net) ---
+*.pem
+*.key
+*.p12

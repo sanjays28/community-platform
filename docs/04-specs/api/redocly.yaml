@@ -1,0 +1,7 @@
+# Redocly lint config for the API contract.
+# Run: npx @redocly/cli lint docs/04-specs/api/openapi.yaml --config docs/04-specs/api/redocly.yaml
+extends:
+  - recommended
+rules:
+  info-license-strict: off      # proprietary API, no public licence URL
+  no-server-example.com: off    # localhost server entry is intentional for local development

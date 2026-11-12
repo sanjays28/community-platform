@@ -1,0 +1,141 @@
+{
+ "business": "CommunityOS (Rs 10 per flat, planned AWS setup)",
+ "unit": "flat",
+ "currency": "Rs ",
+ "volume_period": "a month",
+ "days_per_month": 1,
+ "price": 10,
+ "variable": [
+  {
+   "label": "WhatsApp messages (7.6 per flat, 90% delivered on WhatsApp)",
+   "cost": 0.928
+  },
+  {
+   "label": "SMS fallback (10% of messages)",
+   "cost": 0.179
+  },
+  {
+   "label": "Sign-in OTP by SMS (0.5 per flat)",
+   "cost": 0.118
+  },
+  {
+   "label": "Email via SES (3 per flat)",
+   "cost": 0.033
+  },
+  {
+   "label": "Storage and compute that grows with flats (ESTIMATE)",
+   "cost": 0.05
+  },
+  {
+   "label": "Collecting our own invoice by gateway, 2.36% of price (zero if the society pays by NEFT)",
+   "cost": 0.236
+  }
+ ],
+ "fixed_monthly": [
+  {
+   "label": "Fargate: 2 API tasks + 1 worker",
+   "cost": 5517
+  },
+  {
+   "label": "RDS PostgreSQL db.t4g.small Multi-AZ + 20 GB storage",
+   "cost": 7454
+  },
+  {
+   "label": "RDS Proxy (ESTIMATE)",
+   "cost": 2429
+  },
+  {
+   "label": "Application Load Balancer (ESTIMATE incl. capacity units)",
+   "cost": 2465
+  },
+  {
+   "label": "NAT gateway (ESTIMATE, Mumbai hourly + data)",
+   "cost": 4437
+  },
+  {
+   "label": "Public IPv4 addresses (3)",
+   "cost": 1215
+  },
+  {
+   "label": "Logs, secrets, keys, DNS, S3, image registry, backup copy (ESTIMATE)",
+   "cost": 2218
+  },
+  {
+   "label": "Staging account, run part-time (ESTIMATE)",
+   "cost": 5546
+  },
+  {
+   "label": "Vercel Pro, 1 seat",
+   "cost": 2218
+  },
+  {
+   "label": "Domain (ESTIMATE, Rs 1,200 a year)",
+   "cost": 100
+  },
+  {
+   "label": "Phone line for the WhatsApp Business number (ESTIMATE)",
+   "cost": 200
+  },
+  {
+   "label": "Apple Developer Program, USD 99 a year",
+   "cost": 915
+  },
+  {
+   "label": "Error tracking (Sentry free tier)",
+   "cost": 0
+  }
+ ],
+ "startup": [
+  {
+   "label": "Dev environment during an 8-month build (ESTIMATE, USD 40 a month)",
+   "cost": 35494
+  },
+  {
+   "label": "Messages during a 3-month free pilot, 500 flats",
+   "cost": 1962
+  },
+  {
+   "label": "Business registration, when you register (ESTIMATE)",
+   "cost": 12000
+  },
+  {
+   "label": "SMS DLT entity registration (ESTIMATE)",
+   "cost": 5900
+  },
+  {
+   "label": "Chartered accountant review of accounting specs (ESTIMATE)",
+   "cost": 15000
+  },
+  {
+   "label": "Lawyer: privacy notice, terms, data processing agreement (ESTIMATE)",
+   "cost": 25000
+  },
+  {
+   "label": "External security test before pilot (ESTIMATE)",
+   "cost": 75000
+  },
+  {
+   "label": "Google Play developer account, USD 25 once",
+   "cost": 2773
+  },
+  {
+   "label": "Pilot onboarding material: posters, printing (ESTIMATE)",
+   "cost": 5000
+  }
+ ],
+ "plan_per_day": 2500,
+ "ramp_per_day": [
+  0,
+  0,
+  0,
+  500,
+  500,
+  1000,
+  1000,
+  1500,
+  1500,
+  2000,
+  2000,
+  2500
+ ]
+}

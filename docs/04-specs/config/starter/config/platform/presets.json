@@ -1,0 +1,111 @@
+{
+  "$schema": "../schema/presets.schema.json",
+  "default": "apartment",
+  "presets": [
+    {
+      "code": "apartment",
+      "label": "Apartment society",
+      "description": "Towers or blocks of flats",
+      "unit_types": [
+        "flat",
+        "shop"
+      ],
+      "default_billing_basis": "super_built_up_area",
+      "features_on": [],
+      "features_off": [
+        "fin.plot_billing",
+        "hlp.location_tagging",
+        "res.construction_approvals"
+      ]
+    },
+    {
+      "code": "villa_layout",
+      "label": "Villa or gated layout",
+      "description": "Independent houses in a gated layout with shared roads, lights and amenities",
+      "unit_types": [
+        "villa",
+        "plot"
+      ],
+      "default_billing_basis": "plot_area",
+      "features_on": [
+        "fin.plot_billing",
+        "hlp.location_tagging"
+      ],
+      "features_off": [
+        "res.directory"
+      ]
+    },
+    {
+      "code": "plotted_layout",
+      "label": "Plotted layout",
+      "description": "Mostly vacant plots with owners building over time",
+      "unit_types": [
+        "plot",
+        "villa"
+      ],
+      "default_billing_basis": "plot_area",
+      "features_on": [
+        "fin.plot_billing",
+        "hlp.location_tagging"
+      ],
+      "features_off": [
+        "gate.module",
+        "com.polls"
+      ]
+    },
+    {
+      "code": "mixed_township",
+      "label": "Mixed township",
+      "description": "Apartments and villas in one community with different rules per unit type",
+      "unit_types": [
+        "flat",
+        "villa",
+        "plot",
+        "shop"
+      ],
+      "default_billing_basis": "super_built_up_area",
+      "features_on": [
+        "fin.plot_billing",
+        "hlp.location_tagging"
+      ],
+      "features_off": []
+    },
+    {
+      "code": "under_construction",
+      "label": "Under-construction project",
+      "description": "Buyers waiting for handover; construction updates before maintenance starts",
+      "unit_types": [
+        "flat",
+        "villa"
+      ],
+      "default_billing_basis": "super_built_up_area",
+      "features_on": [
+        "bld.module"
+      ],
+      "features_off": [
+        "fin.module",
+        "fin.late_fees"
+      ]
+    },
+    {
+      "code": "government_housing",
+      "label": "Government housing (for example RGHCL)",
+      "description": "Affordable housing with cash payments and Kannada-first residents",
+      "unit_types": [
+        "flat"
+      ],
+      "default_billing_basis": "flat",
+      "features_on": [
+        "fin.direct_upi"
+      ],
+      "features_off": [
+        "fin.gateway",
+        "res.directory"
+      ],
+      "default_locales": [
+        "kn",
+        "en"
+      ]
+    }
+  ]
+}
