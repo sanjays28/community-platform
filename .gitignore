@@ -38,6 +38,11 @@ pnpm-debug.log*
 .claude/skills/gstack/browse/dist/
 .gstack/
 
+# --- Files written by tools on every run (not source) ---
+web/next-env.d.ts
+web/AGENTS.md
+.claude/settings.local.json*
+
 # --- macOS ---
 .DS_Store
 .AppleDouble
