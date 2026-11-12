@@ -107,15 +107,15 @@ Use `/careful` (or `/guard`) and `/freeze` to the directory, run `/cso --diff`, 
 
 ## 6. gstack
 
-This project uses gstack (installed in `.claude/skills/gstack`). How the skills map to this project: `docs/05-delivery/gstack-operating-model.md`.
+This project uses gstack (installed globally in `~/.claude/skills/gstack`, version 1.99.2.0, commit 4414f4c, pinned in `.claude/skills/VENDORED.md`). How the skills map to this project: `docs/05-delivery/gstack-operating-model.md`.
 
-- Planning: `/plan-ceo-review` (scope and product sense against `docs/01-product`), `/plan-eng-review` (architecture and tests against `docs/03-engineering` and `docs/04-specs`).
+- Planning: `/plan-ceo-review` (scope and product sense against `docs/01-product`), `/autoplan` (architecture and tests against `docs/03-engineering` and `docs/04-specs`).
 - Building and checking: `/review` for every diff, `/design-review` for screens, `/qa` with `/browse` for running apps, `/investigate` for bugs.
 - Releasing: `/ship` with `docs/05-delivery/release-checklist.md`, then `/document-release`.
 - Safety: `/careful`, `/freeze`, `/guard`, `/unfreeze` (section 4).
-- Security: `/cso --diff` on sensitive changes; `/cso` comprehensive before each wave gate, the pilot and paid launch (confirm the skill's current name after install).
+- Security: `/cso --diff` on sensitive changes; `/cso` comprehensive before each wave gate, the pilot and paid launch (verified modes: `--diff`, `--comprehensive`, `--supply-chain`, `--scope <domain>`; `--comprehensive` needs Docker).
 - Weekly: `/retro`.
 - Use the `/browse` skill from gstack for web browsing.
-- If gstack skills are not working, run `cd .claude/skills/gstack && ./setup`.
+- If gstack skills are not working, run `cd ~/.claude/skills/gstack && ./setup`.
 - Skill names may change between gstack versions; use `/gstack-upgrade` and follow the current README.
 - Three extra skills sit next to gstack: `feature-forge` (spec a new, unspecified feature into `docs/04-specs/features/`), `the-fool` (pre-mortems and red-team passes) and `founder-cfo` (unit economics in `docs/02-business/unit-economics/`). When and how: `docs/05-delivery/gstack-operating-model.md` section 8. Do not install other third-party skills without the founder's approval; record any in `.claude/skills/VENDORED.md`.

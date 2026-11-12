@@ -7,6 +7,6 @@ Detailed form (use when a ticket needs notes):
 - **ID and title:**
 - **References:** requirements, specs, screens, ADRs
 - **Depends on:** ticket IDs
-- **Plan notes:** anything decided in /plan-eng-review
+- **Plan notes:** anything decided in /autoplan
 - **Done when:** acceptance tests and checks
 - **Sensitive area:** yes or no (if yes: /careful, /freeze, specialist review)

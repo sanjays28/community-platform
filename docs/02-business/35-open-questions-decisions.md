@@ -55,7 +55,7 @@ Decisions (D) belong to the founder. Open questions (OQ) need research or eviden
 | OQ-19 | How many residents have no smartphone or rely on a family member's phone? Decides the priority of assisted actions (RES-17) and voice help (GEN-21) | Interviews, a quick count in the pilot society | Founder | Before sprint 12 |
 | OQ-20 | Which banks do target societies use, do those banks give a free merchant UPI ID to an association account, and which offer credit notification or UPI collection APIs to a partner like us? Also track the new date and final form of the UPI merchant fee (deferred in October 2026) | Ask the pilot society's bank branch; bank API portals; NPCI circulars | Founder | Before sprint 10 (UPI ID); before wave 2 (APIs) |
 | OQ-21 | How does Razorpay sign webhooks for sub-merchants onboarded through the partner programme (one partner secret, or one per merchant), and which payload field names the merchant account? | Ask Razorpay partner support; test in sandbox | Founder | W1-S10-02 |
-| OQ-22 | What are the exact name and modes of gstack's security skill (`/cso`) in the installed version? | Install gstack (phase 0 step 3), read its README, record in `gstack-operating-model.md` section 1 | Founder | Phase 0 step 3 |
+| OQ-22 | What are the exact name and modes of gstack's security skill (`/cso`) in the installed version? | **Answered (13 November 2026):** the skill is `/cso` (skill version 3.0.0, in gstack 1.99.2.0); modes `--diff`, `--comprehensive`, `--supply-chain` and `--scope` recorded in `gstack-operating-model.md` section 1 | Founder | Phase 0 step 3 |
 
 ## 35.3 Founder actions that cost little and settle a lot
 

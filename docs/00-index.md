@@ -13,7 +13,7 @@ This folder is the single source of truth for building CommunityOS, from require
 | Anyone wanting to see the product end to end | 04-specs/flows README reading order |
 | Founder deciding scope | 01-product 01, 05, 08, 36; 02-business 32, 33, 35; 05-delivery roadmap |
 | gstack `/plan-ceo-review` | The ticket or epic, then the module file in 01-product/modules, 01-product 08 and 36, 02-business 35 |
-| gstack `/plan-eng-review` | CLAUDE.md, 03-engineering 37 to 44, the relevant 04-specs files, ADRs |
+| gstack `/autoplan` | CLAUDE.md, 03-engineering 37 to 44, the relevant 04-specs files, ADRs |
 | Building a backend ticket | Ticket, module file, 04-specs (accounting, state machines, permissions, schema, API), 03-engineering 38 to 40 |
 | Building a screen | Ticket, screen spec in 04-specs/screens, design system, information architecture, 03-engineering 41 |
 | Building a mobile screen | Ticket, 04-specs/mobile (architecture plus the screen file), design system, ADR-0004 |

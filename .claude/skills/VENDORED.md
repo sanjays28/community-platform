@@ -6,7 +6,9 @@
 | `the-fool` | github.com/Jeffallan/claude-skills | same | MIT | None |
 | `founder-cfo` | github.com/Jakeschincariol/founder-skill | `fd9385b` (6 Oct 2026) | MIT | `unit_economics.py`: currency and volume period configurable through `currency` and `volume_period` in the input JSON (defaults unchanged; upstream's 29 tests still pass). Python standard library only, no network |
 
-`feature-forge` and `the-fool` are markdown only. `founder-cfo` includes one Python script, reviewed. gstack lives in `.claude/skills/gstack` and is installed separately.
+`feature-forge` and `the-fool` are markdown only. `founder-cfo` includes one Python script, reviewed. gstack is installed globally in `~/.claude/skills/gstack` and is not copied into this repository.
+
+gstack: installed globally in `~/.claude/skills/gstack` (not copied into this repository), version 1.99.2.0, commit 4414f4c.
 
 Rules:
 - Do not update these by pulling the latest version blindly. To update: clone the repo at a new commit into a scratch folder, read the diff of the skill folder, then copy it in and re-apply the local changes above.

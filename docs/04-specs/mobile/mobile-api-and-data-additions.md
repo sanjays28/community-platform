@@ -1,6 +1,6 @@
 # Mobile and gate: API, data and permission additions (draft for waves 2 and 3)
 
-Status: Draft. These are **not** part of the wave 1 contract. At the start of wave 2 (and wave 3 for items marked W3), move them into `../api/generate_api_spec.py`, `../schema/` and `../permissions/capability-matrix.md` through the normal spec process, after `/plan-eng-review`.
+Status: Draft. These are **not** part of the wave 1 contract. At the start of wave 2 (and wave 3 for items marked W3), move them into `../api/generate_api_spec.py`, `../schema/` and `../permissions/capability-matrix.md` through the normal spec process, after `/autoplan`.
 
 ## 1. Endpoints
 

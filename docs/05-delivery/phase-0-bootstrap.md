@@ -17,8 +17,8 @@ Create the accounts in `docs/06-operations/environments-and-access.md`. Start TR
 
 ## Step 3: install gstack
 
-Follow `gstack-operating-model.md` section 1. Commit `.claude/skills/gstack`.
-**Done when:** a Claude Code session in the repo lists the gstack skills, `/plan-eng-review` runs on `docs/04-specs/README.md` without errors, and the security skill (`/cso` or its current name) is confirmed and recorded in `gstack-operating-model.md` section 1.
+Follow `gstack-operating-model.md` section 1. gstack stays global (no project copy); its version and commit are pinned in `.claude/skills/VENDORED.md`.
+**Done when:** a Claude Code session in the repo lists the gstack skills, `/autoplan` is available, and `/cso` is confirmed and recorded in `gstack-operating-model.md` section 1 (no project copy of gstack).
 
 ## Step 4: skeleton (first ticket W1-S0-01, built with Claude Code)
 

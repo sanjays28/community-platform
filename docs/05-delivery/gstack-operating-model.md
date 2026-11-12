@@ -10,16 +10,16 @@ gstack (Garry Tan, MIT licence) is a set of Claude Code skills that act as CEO, 
 
 1. Install Claude Code.
 2. Install gstack globally: `git clone https://github.com/garrytan/gstack ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup` (exact current command in the gstack README).
-3. In the CommunityOS repository, commit gstack into `.claude/skills/gstack` as the README describes, so the setup is versioned with the project.
+3. gstack stays global (no project copy); its version and commit are pinned in `.claude/skills/VENDORED.md`.
 4. Keep the "gstack" section in the root `CLAUDE.md` (already written) so every session knows the skills and the project rules.
-5. Check that the security skill is present: gstack publishes `/cso` (Chief Security Officer review, with modes such as `--diff`, `--scope` and `--supply-chain`). Confirm the exact name and modes in the installed version's README and record them in this file. If it was renamed, use the current equivalent. This was **not verified in this repository**, because gstack was not installed when this was written (12 November 2026).
+5. The security skill `/cso` (Chief Security Officer review) is present in gstack 1.99.2.0. Verified modes: `--diff`, `--comprehensive`, `--supply-chain` and `--scope <domain>`. `--comprehensive` needs Docker.
 
 ## 2. Roles and where they read
 
 | gstack role | Typical skill | Reads first | Must respect |
 | --- | --- | --- | --- |
 | CEO or founder review | `/plan-ceo-review` | `docs/01-product` (BRD), `docs/02-business`, the epic's requirement IDs | Scope by wave; business rules; decisions in `docs/02-business/35-open-questions-decisions.md` |
-| Engineering manager review | `/plan-eng-review` | `docs/03-engineering`, `docs/04-specs`, ADRs | Module boundaries, ledger rules, tenancy, contract-first API |
+| Engineering manager review | `/autoplan` | `docs/03-engineering`, `docs/04-specs`, ADRs | Module boundaries, ledger rules, tenancy, contract-first API |
 | Designer | `/design-review` | `docs/04-specs/design`, the screen spec | Design system tokens and patterns; accessibility; Kannada fit |
 | Code reviewer | `/review` | `CLAUDE.md`, engineering sections 38 to 44, review checklist (engineering section 46.4) | No regression and no breaking change; tests named with requirement IDs |
 | QA | `/qa` with `/browse` | Acceptance tests, screen specs | Every acceptance criterion exercised on the running app |
@@ -34,7 +34,7 @@ gstack (Garry Tan, MIT licence) is a set of Claude Code skills that act as CEO, 
 ```text
  1. Pick the next Ready ticket from docs/05-delivery/backlog/wave-1.md
     (Ready includes its security contract: trust boundaries, capabilities, x-scope, x-step-up, threat rows, AT IDs)
- 2. If the ticket starts an epic or changes a spec: /plan-ceo-review, then /plan-eng-review on the plan.
+ 2. If the ticket starts an epic or changes a spec: /plan-ceo-review, then /autoplan on the plan.
     The engineering review answers the security questions in section 5a. Money or access flows: the-fool red-team first.
  3. Ask Claude Code to implement, using the ticket prompt in section 4 (tests first, including the security AT IDs)
  4. /review the diff (and /design-review for screens); /cso --diff when the diff touches a sensitive path (section 5)
@@ -90,7 +90,7 @@ Changes in these paths need: `/careful` (or `/guard`) during the session, `/free
 | `/review` | gstack | Every pull request |
 | `/cso --diff` | gstack | Every pull request that touches a sensitive path above, adds or upgrades a dependency, or changes a CI workflow |
 | `the-fool` red-team | Third-party skill | Before building a money or access flow: payments, reconciliation, recovery, support access, role changes, guard offline sync |
-| Engineering plan review with security questions (which tenant context, which capability and scope, money effects, personal data, external input, failure modes) | `/plan-eng-review` | Every ticket that starts an epic or changes a spec |
+| Engineering plan review with security questions (which tenant context, which capability and scope, money effects, personal data, external input, failure modes) | `/autoplan` | Every ticket that starts an epic or changes a spec |
 | **Independent human review before merge** | Paid backend and security reviewer (37.4) | Any change to: `core/auth`, `core/tenancy`, `core/permissions`, `core/db`, `core/idempotency`; ADR-0008 roles, grants, policies and `xt` functions, and their migrations; `fin/posting`, payments, reconciliation and webhooks; `infra/` IAM, network and secrets; CI workflow permissions. Batched weekly; urgent fixes within 2 working days. Recorded in the pull request; the block-scope filter and role ceiling (`core/permissions`, `plt_role_ceiling`) and the collection projection read path (`fin` collection coordination, ADR-0010) |
 | Founder approval | Founder | Every merge |
 | `/cso` comprehensive | gstack | Before each wave gate, before the pilot, before paid launch, then quarterly |
@@ -121,7 +121,7 @@ gstack runs the project. Three small third-party skills fill gaps gstack does no
 
 | Skill | Use it for | Do not use it for |
 | --- | --- | --- |
-| `feature-forge` | A new feature or a change request that has no spec yet (wave 2 and later, or a pilot society's request). Output goes to `docs/04-specs/features/` as a Draft spec, then through `/plan-ceo-review` and `/plan-eng-review` | Anything already specified in `docs/04-specs` (wave 1 is fully specified) |
+| `feature-forge` | A new feature or a change request that has no spec yet (wave 2 and later, or a pilot society's request). Output goes to `docs/04-specs/features/` as a Draft spec, then through `/plan-ceo-review` and `/autoplan` | Anything already specified in `docs/04-specs` (wave 1 is fully specified) |
 | `the-fool` | Pre-mortems before gates; "attack this" red-team passes on money and access flows (payment claims, support access grants, guard offline sync) to add to the threat model; challenging a business decision before committing | Replacing `/review` or specialist human review |
 | `founder-cfo` | Re-running the unit economics (`docs/02-business/unit-economics/`) when a cost, price or volume assumption changes, and monthly with real bills during the pilot | Pricing decisions on its own; check results with the chartered accountant |
 
@@ -130,7 +130,7 @@ Reviewed and not adopted, with reasons:
 | Skill | Why not |
 | --- | --- |
 | `microservices-architect` | Its rules require a database per service and async calls between services. That contradicts our modular monolith with one PostgreSQL and row-level security (`docs/03-engineering/37-blueprint-and-stack.md`). Following it would add cost and failure modes with no benefit at our scale |
-| `architecture-designer` | Overlaps with our ADRs, the ADR template and `/plan-eng-review`. Its useful idea (consider alternatives, avoid over-engineering) is already in the ADR template |
+| `architecture-designer` | Overlaps with our ADRs, the ADR template and the engineering review phase of `/autoplan`. Its useful idea (consider alternatives, avoid over-engineering) is already in the ADR template |
 | `api-designer` | Our contract is generated and validated already. The one useful practice it brought, Redocly lint, is now in CI (`docs/04-specs/api/redocly.yaml`). Its default of cursor paging on every list is already our rule. Its example security uses JWT bearer only; we use cookie plus bearer by ADR, so loading it would risk conflicting advice |
 | `spec-miner` | Built for undocumented legacy code. We have specs first. Revisit after wave 1 only if code and specs drift |
 
