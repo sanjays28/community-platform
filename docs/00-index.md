@@ -138,7 +138,7 @@ This folder is the single source of truth for building CommunityOS, from require
 | `04-specs/data/import-templates.md` | Import file formats and validation |
 | `04-specs/data/seed-and-demo-data.md` | Seed, test and demo data rules |
 | `04-specs/acceptance/wave-1-acceptance-tests.md` | Given / When / Then scenarios and end-to-end journeys |
-| `04-specs/flows/README.md` | 55 diagrams: ecosystem, lifecycles, journey maps, user flows, system sequences, navigation maps; reading order |
+| `04-specs/flows/README.md` | 58 diagrams: ecosystem, lifecycles, journey maps, user flows, system sequences, navigation maps; reading order |
 | `04-specs/flows/01-ecosystem-and-lifecycles.md` | D-01 to D-04 |
 | `04-specs/flows/02-user-journey-maps.md` | D-10 to D-18 journey maps per persona |
 | `04-specs/flows/03-user-flows-admin.md` | D-20 to D-37 admin task flows |
@@ -162,6 +162,7 @@ This folder is the single source of truth for building CommunityOS, from require
 | --- | --- |
 | `05-delivery/startup-readiness-gap-analysis.md` | What a real startup needs, what we have, what is missing and when |
 | `05-delivery/customer-interview-guide.md` | Script for customer discovery interviews |
+| `05-delivery/delivery-rhythm.md` | How tickets flow, who approves what, sprint length assumption, weekly review |
 | `05-delivery/gstack-operating-model.md` | gstack roles, the ticket loop, prompts, sensitive areas, cadence |
 | `05-delivery/phase-0-bootstrap.md` | Step-by-step setup before wave 1 |
 | `05-delivery/roadmap.md` | Waves and gates |

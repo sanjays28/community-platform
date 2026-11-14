@@ -4,7 +4,7 @@ Last updated: 12 November 2026. Update the checkboxes as you go; this file is th
 
 ## Where we are
 
-Documentation is complete for planning and wave 1 build: requirements, flows and journeys (55 diagrams), specs, schema, API contract, mobile plans, delivery plan, operations and compliance. **No product code exists yet.** Every spec is Draft until you approve it.
+Documentation is complete for planning and wave 1 build: requirements, flows and journeys (58 diagrams), specs, schema, API contract, mobile plans, delivery plan, operations and compliance. **No product code exists yet.** Every spec is Draft until you approve it.
 
 **Reading the documents:** run `mkdocs serve` (see `tools/docs-site/README.md`) for a searchable site over everything in `docs/`, including the archived online documents.
 

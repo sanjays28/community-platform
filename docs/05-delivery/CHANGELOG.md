@@ -4,6 +4,11 @@ Plain-language record of what changed in each release, for committees and for fu
 
 ## Unreleased
 
+- Docs sync, 14 November 2026 (documentation only, nothing implemented):
+  - The flows diagram count is corrected to 58 (the real number) in the live documents; history entries are unchanged.
+  - Decision D-20 is recorded as accepted by the founder on 13 November 2026. D-15 and D-17 are still open.
+  - Startup readiness gap analysis: review date moved to 14 November 2026; financial model is now Partial (first unit economics model exists); a progress line records that the repository, gstack and the first ticket (W1-S0-01, PR #1) are done. No other status changed.
+  - New `docs/05-delivery/delivery-rhythm.md`: how tickets move from plan to Done, the backlog file as master, specs approved just in time, sprint length as an assumption, and the weekly founder review.
 - Block administration and collection coordination (documentation only, nothing implemented). Proposal v2 approved by the founder (D-18, D-19, D-20; ADR-0010):
   - New requirement PLT-24 (block scope, block roles with a hard ceiling, block notices, My blocks) and FIN-40 (status-only collection coordination, activation by two officers including the treasurer, follow-up log, reminder limits, 24-month retention pending legal validation).
   - Schema: scope `block`, `plt_role.kind`, `block_scopable`, `plt_role_assignment_block`, `fin_collection_followup`, ceiling and limit triggers; 97 of 97 reference checks pass (40 new).
