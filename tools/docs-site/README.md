@@ -29,3 +29,16 @@ cd tools/docs-site && npm install && node render_online_diagrams.mjs
 ## Hosting
 
 Not decided (see D-12 in `docs/02-business/35-open-questions-decisions.md`). The docs hold pricing and strategy, so the site must never be public. CI builds it and keeps it as a downloadable artifact.
+
+## CI
+
+`.github/workflows/docs.yml` runs on every pull request and every push to `main`. It builds the site with `mkdocs build --strict`, runs `check_docs.py`, and uploads the site as the `docs-site` artifact (kept 14 days, readable only by people with access to the repository). It never deploys anything.
+
+The CI tools are pinned with hashes in `tools/docs-site/requirements-ci.txt` (mkdocs 1.6.1, mkdocs-material 9.8.1, all resolved at least 7 days old). They are not project dependencies. To run the same steps locally:
+
+```bash
+uv venv /tmp/docs-venv && uv pip install --python /tmp/docs-venv/bin/python --require-hashes -r tools/docs-site/requirements-ci.txt
+. /tmp/docs-venv/bin/activate && mkdocs build --strict && python3 tools/docs-site/check_docs.py
+```
+
+The site is uploaded only while the repository is private (the docs hold pricing and strategy). To refresh the pins, use the command in the header of `requirements-ci.txt` (it sets `--exclude-newer` to today minus 7 days), then review the diff.
