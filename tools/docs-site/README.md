@@ -41,4 +41,4 @@ uv venv /tmp/docs-venv && uv pip install --python /tmp/docs-venv/bin/python --re
 . /tmp/docs-venv/bin/activate && mkdocs build --strict && python3 tools/docs-site/check_docs.py
 ```
 
-To refresh the pins, run `uv pip compile` with `--generate-hashes` and `--exclude-newer` set to today minus 7 days, then review the diff.
+The site is uploaded only while the repository is private (the docs hold pricing and strategy). To refresh the pins, use the command in the header of `requirements-ci.txt` (it sets `--exclude-newer` to today minus 7 days), then review the diff.
