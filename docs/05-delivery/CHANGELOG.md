@@ -4,6 +4,7 @@ Plain-language record of what changed in each release, for committees and for fu
 
 ## Unreleased
 
+- Docs site builds in CI (W1-S0-08): a new workflow, `.github/workflows/docs.yml`, builds the documentation site with `mkdocs build --strict` and runs the completeness check on every pull request and every push to `main`. The built site is kept for 14 days as a private download for people with access to the repository and is never published. Its tools are pinned with hashes, all at least 7 days old, and its actions are pinned to commit SHAs with read-only permissions. This makes the earlier notes that "CI builds the docs site" true. Independent human review of this workflow is deferred until the reviewer is engaged.
 - Docs sync, 14 November 2026 (documentation only, nothing implemented):
   - The flows diagram count is corrected to 58 (the real number) in the live documents; history entries are unchanged.
   - Decision D-20 is recorded as accepted by the founder on 13 November 2026. D-15 and D-17 are still open.
