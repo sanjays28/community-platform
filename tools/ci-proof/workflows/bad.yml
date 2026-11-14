@@ -1,0 +1,10 @@
+# Deliberately bad workflow for tools/ci-proof. It lives outside .github/ so GitHub never runs it.
+name: bad
+on: pull_request_target
+permissions: write-all
+jobs:
+  bad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@main
+      - run: echo "${{ github.event.pull_request.title }}"
