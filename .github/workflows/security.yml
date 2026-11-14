@@ -1,0 +1,206 @@
+name: security
+
+# Security baseline (W1-S0-09): Semgrep project rules, dependency audits, workflow audit, lockfile checks, and a
+# proof job that shows every check fails on a deliberately bad sample. Tools are installed from a hashed file.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 3 * * 1" # Mondays 03:30 UTC (09:00 India time): weekly dependency audit
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  semgrep:
+    name: semgrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install the pinned security tools
+        run: |
+          uv venv "$RUNNER_TEMP/sec-venv"
+          uv pip install --python "$RUNNER_TEMP/sec-venv/bin/python" --require-hashes -r tools/ci/requirements-security.txt
+          echo "$RUNNER_TEMP/sec-venv/bin" >> "$GITHUB_PATH"
+      - name: Run the project Semgrep rules on the backend
+        run: semgrep --config tools/semgrep/rules --metrics=off --disable-version-check --error backend
+
+  semgrep-rules-test:
+    name: semgrep-rules-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install the pinned security tools
+        run: |
+          uv venv "$RUNNER_TEMP/sec-venv"
+          uv pip install --python "$RUNNER_TEMP/sec-venv/bin/python" --require-hashes -r tools/ci/requirements-security.txt
+          echo "$RUNNER_TEMP/sec-venv/bin" >> "$GITHUB_PATH"
+      - name: Test every rule against its ruleid and ok examples
+        run: bash tools/ci/run-semgrep-tests.sh
+
+  pip-audit:
+    name: pip-audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install the pinned security tools
+        run: |
+          uv venv "$RUNNER_TEMP/sec-venv"
+          uv pip install --python "$RUNNER_TEMP/sec-venv/bin/python" --require-hashes -r tools/ci/requirements-security.txt
+          echo "$RUNNER_TEMP/sec-venv/bin" >> "$GITHUB_PATH"
+      - name: Audit the backend lockfile (any known vulnerability fails)
+        run: |
+          uv export --project backend --locked --format requirements-txt --no-hashes --no-emit-project -o "$RUNNER_TEMP/backend-requirements.txt"
+          pip-audit --strict --no-deps --disable-pip -r "$RUNNER_TEMP/backend-requirements.txt"
+
+  pnpm-audit:
+    name: pnpm-audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Audit the JavaScript lockfile (high or critical fails)
+        run: pnpm audit --audit-level=high
+
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install the pinned security tools
+        run: |
+          uv venv "$RUNNER_TEMP/sec-venv"
+          uv pip install --python "$RUNNER_TEMP/sec-venv/bin/python" --require-hashes -r tools/ci/requirements-security.txt
+          echo "$RUNNER_TEMP/sec-venv/bin" >> "$GITHUB_PATH"
+      - name: Audit every workflow (online checks use the read-only token)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --persona pedantic .github/workflows
+
+  lockfiles:
+    name: lockfiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Python lockfile matches pyproject.toml
+        run: uv lock --check --project backend
+      - name: pnpm lockfile matches the workspace (frozen, no scripts)
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: npm lockfile of the docs tools matches its manifest
+        working-directory: tools/docs-site
+        run: npm ci --dry-run --ignore-scripts
+
+  proof:
+    name: proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the pinned security tools
+        run: |
+          uv venv "$RUNNER_TEMP/sec-venv"
+          uv pip install --python "$RUNNER_TEMP/sec-venv/bin/python" --require-hashes -r tools/ci/requirements-security.txt
+          echo "$RUNNER_TEMP/sec-venv/bin" >> "$GITHUB_PATH"
+      - name: Show that every check fails on its deliberately bad sample
+        run: bash tools/ci-proof/run.sh
