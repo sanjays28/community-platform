@@ -37,3 +37,13 @@ class Model:
 total_count: int = 0
 # ok: float-with-money
 ratio: float = 0.5
+
+
+# ok: float-with-money
+feedback_score: float = 0.5
+# ok: float-with-money
+feeding_ratio: float = 0.1
+# ruleid: float-with-money
+amount_due: float = 0.0
+# ruleid: float-with-money
+fee: float = 0.0

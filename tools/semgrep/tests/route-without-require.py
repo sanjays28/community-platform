@@ -43,3 +43,42 @@ def ok_decorator():
 # ok: route-without-require
 def not_a_route():
     return {}
+
+
+# ruleid: route-without-require
+@router.get("/comment-only")
+def comment_only():
+    # TODO: add Depends(require("x")) here
+    return {}
+
+
+# ruleid: route-without-require
+@router.api_route("/api-route", methods=["GET"])
+def api_route_bare():
+    return {}
+
+
+# ruleid: route-without-require
+@router.options("/options")
+def options_bare():
+    return {}
+
+
+# ruleid: route-without-require
+@router.websocket("/ws")
+async def websocket_bare(ws):
+    return None
+
+
+# ruleid: route-without-require
+@limiter.limit("5/minute")
+@router.get("/stacked-bare")
+def stacked_bare():
+    return {}
+
+
+# ok: route-without-require
+@limiter.limit("5/minute")
+@router.get("/stacked-ok")
+def stacked_ok(_=Depends(require("fin.invoice.read"))):
+    return {}

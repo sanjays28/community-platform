@@ -38,8 +38,10 @@ jobs:
           uv venv "$RUNNER_TEMP/sec-venv"
           uv pip install --python "$RUNNER_TEMP/sec-venv/bin/python" --require-hashes -r tools/ci/requirements-security.txt
           echo "$RUNNER_TEMP/sec-venv/bin" >> "$GITHUB_PATH"
-      - name: Run the project Semgrep rules on the backend
-        run: semgrep --config tools/semgrep/rules --metrics=off --disable-version-check --error backend
+      - name: Only the one allow-listed nosemgrep may exist
+        run: bash tools/ci/check_nosemgrep.sh backend
+      - name: Run the project Semgrep rules on the backend (no file-size limit)
+        run: semgrep --config tools/semgrep/rules --metrics=off --disable-version-check --max-target-bytes 0 --error backend
 
   semgrep-rules-test:
     name: semgrep-rules-test
@@ -136,10 +138,10 @@ jobs:
           uv venv "$RUNNER_TEMP/sec-venv"
           uv pip install --python "$RUNNER_TEMP/sec-venv/bin/python" --require-hashes -r tools/ci/requirements-security.txt
           echo "$RUNNER_TEMP/sec-venv/bin" >> "$GITHUB_PATH"
-      - name: Audit every workflow (online checks use the read-only token)
+      - name: Audit the workflows and the Dependabot config (online checks use the read-only token)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: zizmor --persona pedantic .github/workflows
+        run: zizmor --persona pedantic .github
 
   lockfiles:
     name: lockfiles
@@ -168,7 +170,7 @@ jobs:
       - name: Python lockfile matches pyproject.toml
         run: uv lock --check --project backend
       - name: pnpm lockfile matches the workspace (frozen, no scripts)
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
       - name: npm lockfile of the docs tools matches its manifest
         working-directory: tools/docs-site
         run: npm ci --dry-run --ignore-scripts

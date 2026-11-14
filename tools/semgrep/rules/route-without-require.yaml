@@ -17,5 +17,6 @@ rules:
                   ...
       - metavariable-regex:
           metavariable: $M
-          regex: ^(get|post|put|patch|delete)$
-      - pattern-not-regex: require\(
+          regex: ^(get|post|put|patch|delete|head|options|trace|api_route|websocket)$
+      # a real Depends(require(...)) on a line that is not a comment; text in comments or bodies does not count
+      - pattern-not-regex: (?m)^[^#\n]*Depends\(\s*require\(

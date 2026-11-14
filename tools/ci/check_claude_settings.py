@@ -12,11 +12,19 @@ REQUIRED = [
     "Read(**/.env)",
     "Read(**/.env.local)",
     "Read(**/.env.production)",
+    "Read(**/.env.prod)",
+    "Read(**/.env.dev)",
+    "Read(**/.envrc)",
+    "Read(**/*.env)",
     "Read(**/*.pem)",
     "Read(**/*.key)",
+    "Read(**/*.tfvars)",
+    "Read(**/terraform.tfstate*)",
     "Read(**/.npmrc)",
+    "Read(**/.git-credentials)",
     "Read(~/.ssh/**)",
     "Read(~/.aws/**)",
+    "Read(~/.kube/**)",
 ]
 EXAMPLE_FILE = ".env.example"
 

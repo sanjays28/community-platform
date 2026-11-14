@@ -12,14 +12,15 @@ REQUIRED = ["uv", "npm", "github-actions"]
 
 def main(path: str) -> int:
     try:
-        text = open(path, encoding="utf-8").read()
+        raw = open(path, encoding="utf-8").read()
     except OSError as exc:
         print(f"cannot read {path}: {exc}")
         return 1
+    text = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))  # comments never count
     blocks = re.split(r"(?m)^  - package-ecosystem:", text)[1:]
     problems = []
     for eco in REQUIRED:
-        found = [b for b in blocks if re.match(rf'\s*"{re.escape(eco)}"', b)]
+        found = [b for b in blocks if re.match(rf"""\s*["']{re.escape(eco)}["']""", b)]
         if not found:
             problems.append(f"no entry for {eco}")
         elif not all(re.search(r"default-days:\s*7\b", b) for b in found):

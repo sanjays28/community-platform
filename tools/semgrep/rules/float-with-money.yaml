@@ -2,7 +2,7 @@ rules:
   - id: float-with-money
     message: >-
       Money is integer paise (bigint, _paise suffix). Never float (CLAUDE.md, calculation-rules.md).
-      This rule is name-based: it checks names containing paise, amount, balance, price or fee.
+      This rule is name-based: it checks names that contain paise, amount, balance, price or fee as a whole underscore-separated word.
     severity: ERROR
     languages: [python]
     pattern-either:
@@ -10,57 +10,57 @@ rules:
             - pattern: "$V: float"
             - metavariable-regex:
                 metavariable: $V
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: "$V: float = ..."
             - metavariable-regex:
                 metavariable: $V
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: |
                 def $F(..., $P: float, ...):
                     ...
             - metavariable-regex:
                 metavariable: $P
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: |
                 async def $F(..., $P: float, ...):
                     ...
             - metavariable-regex:
                 metavariable: $P
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: |
                 def $V(...) -> float:
                     ...
             - metavariable-regex:
                 metavariable: $V
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: |
                 async def $V(...) -> float:
                     ...
             - metavariable-regex:
                 metavariable: $V
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: "$V = float(...)"
             - metavariable-regex:
                 metavariable: $V
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: "float($V)"
             - metavariable-regex:
                 metavariable: $V
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: "$V = Column(Float, ...)"
             - metavariable-regex:
                 metavariable: $V
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
         - patterns:
             - pattern: "$V = mapped_column(Float, ...)"
             - metavariable-regex:
                 metavariable: $V
-                regex: "(?i).*(paise|amount|balance|price|fee).*"
+                regex: "(?i)^(.*_)?(paise|amount|balance|price|fee)(_.*)?$"
