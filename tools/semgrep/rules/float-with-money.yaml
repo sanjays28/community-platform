@@ -1,0 +1,66 @@
+rules:
+  - id: float-with-money
+    message: >-
+      Money is integer paise (bigint, _paise suffix). Never float (CLAUDE.md, calculation-rules.md).
+      This rule is name-based: it checks names containing paise, amount, balance, price or fee.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+        - patterns:
+            - pattern: "$V: float"
+            - metavariable-regex:
+                metavariable: $V
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: "$V: float = ..."
+            - metavariable-regex:
+                metavariable: $V
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: |
+                def $F(..., $P: float, ...):
+                    ...
+            - metavariable-regex:
+                metavariable: $P
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: |
+                async def $F(..., $P: float, ...):
+                    ...
+            - metavariable-regex:
+                metavariable: $P
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: |
+                def $V(...) -> float:
+                    ...
+            - metavariable-regex:
+                metavariable: $V
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: |
+                async def $V(...) -> float:
+                    ...
+            - metavariable-regex:
+                metavariable: $V
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: "$V = float(...)"
+            - metavariable-regex:
+                metavariable: $V
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: "float($V)"
+            - metavariable-regex:
+                metavariable: $V
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: "$V = Column(Float, ...)"
+            - metavariable-regex:
+                metavariable: $V
+                regex: "(?i).*(paise|amount|balance|price|fee).*"
+        - patterns:
+            - pattern: "$V = mapped_column(Float, ...)"
+            - metavariable-regex:
+                metavariable: $V
+                regex: "(?i).*(paise|amount|balance|price|fee).*"

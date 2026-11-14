@@ -1,0 +1,19 @@
+rules:
+  - id: raw-sql-outside-approved-files
+    message: >-
+      Raw SQL outside an approved file. Use the ORM or bound parameters (Eng 43.1 Injection).
+      Approved files today: migrations under backend/alembic/versions/ only. Adding another approved file is a
+      deliberate change to this rule, reviewed with /cso --diff.
+    severity: ERROR
+    languages: [python]
+    paths:
+      exclude:
+        - "**/alembic/versions/**"
+    pattern-either:
+      - pattern: sqlalchemy.text(...)
+      - pattern: $C.exec_driver_sql(...)
+      - pattern: $C.execute("...", ...)
+      - pattern: $C.execute(f"...", ...)
+      - pattern: $C.execute("..." % ..., ...)
+      - pattern: $C.execute("...".format(...), ...)
+      - pattern: $C.execute($A + ..., ...)

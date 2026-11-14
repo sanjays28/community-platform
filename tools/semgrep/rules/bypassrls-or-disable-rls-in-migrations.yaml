@@ -1,0 +1,10 @@
+rules:
+  - id: bypassrls-or-disable-rls-in-migrations
+    message: >-
+      A migration must never grant BYPASSRLS or disable row level security (ADR-0008, CLAUDE.md 3a).
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include:
+        - "**/alembic/**"
+    pattern-regex: (?i)(?<![\w-])bypassrls(?![\w-])|\bdisable\s+row\s+level\s+security\b
