@@ -8,7 +8,7 @@ Documentation site (navigation and search over all of `docs/`): see `tools/docs-
 
 ## Run locally
 
-You need: `make`, `uv` (it installs Python 3.13 for `backend/`), Node 26 (see `.node-version`) and pnpm 12.18.0 (`corepack enable`; the version is pinned in `package.json`). Docker is not needed yet.
+You need: `make`, `uv` (it installs Python 3.13 for `backend/`), Node 26 (see `.node-version`) and pnpm 12.18.0. Node 26 does not include corepack, so run `npm install -g corepack` and then `corepack enable`; the pnpm version is pinned in `package.json`. Docker is not needed yet.
 
 ```text
 make setup    install backend and web dependencies
