@@ -28,7 +28,7 @@ Specs turn requirements (`docs/01-product`) into exact, testable instructions. *
 | Import templates | `data/import-templates.md` | Draft | Founder |
 | Seed and demo data | `data/seed-and-demo-data.md` | Draft | Founder |
 | Acceptance tests | `acceptance/wave-1-acceptance-tests.md` | Draft | Founder |
-| Flows, journeys and sequences (55 diagrams) | `flows/` | Draft, all rendered without errors | Founder |
+| Flows, journeys and sequences (58 diagrams) | `flows/` | Draft, all rendered without errors | Founder |
 | Mobile architecture (waves 2 and 3) | `mobile/mobile-architecture.md` | Draft | Founder, specialist reviewer |
 | Resident app screens | `mobile/resident-app-screens.md` | Draft | Founder |
 | Guard screens | `mobile/guard-app-screens.md` | Draft | Founder |

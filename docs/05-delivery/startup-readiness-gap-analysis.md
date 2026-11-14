@@ -1,6 +1,6 @@
 # Startup readiness: what we have and what is missing
 
-Status: Living document, reviewed 12 November 2026. Purpose: before building, list everything a real early-stage startup needs from idea to paying customers, mark what exists, and decide when each missing item is produced. Review at every wave gate.
+Status: Living document, reviewed 14 November 2026. Purpose: before building, list everything a real early-stage startup needs from idea to paying customers, mark what exists, and decide when each missing item is produced. Review at every wave gate.
 
 Status key: **Have**, **Partial**, **Missing**. Priority: **P0** before writing product code, **P1** before the first pilot society goes live, **P2** before charging money or public launch, **P3** later.
 
@@ -9,7 +9,7 @@ Status key: **Have**, **Partial**, **Missing**. Priority: **P0** before writing 
 | Item | Status | Where or what | Priority | Owner | Next action |
 | --- | --- | --- | --- | --- | --- |
 | Business and product requirements | Have | `docs/01-product`, `docs/02-business` | | | Keep updated by pull request |
-| User journeys and user flows | Have | `docs/04-specs/flows` (55 diagrams) | | | Replace target scores with real ones after interviews |
+| User journeys and user flows | Have | `docs/04-specs/flows` (58 diagrams) | | | Replace target scores with real ones after interviews |
 | Screen specs and page inventory | Have | `docs/04-specs/screens`, `design/page-inventory.md` | | | Founder approval |
 | Design system | Have (draft) | `design/design-system.md` | P0 | Founder | Approve colours and type |
 | Low-fidelity wireframes of key screens | Missing | | P0 | Founder | Sketch 8 screens (A-03, A-19, A-23, A-25, R-03, R-04, P-03, R-10) on paper or a design tool and show them to 3 committee members before sprint 1. The clickable mock dashboard (milestone M1, end of sprint 4) then becomes the real prototype |
@@ -33,7 +33,7 @@ Status key: **Have**, **Partial**, **Missing**. Priority: **P0** before writing 
 | Item | Status | Where or what | Priority | Owner | Next action |
 | --- | --- | --- | --- | --- | --- |
 | Revenue model and pricing | Have | BRD section 5 | | | Validate in interviews |
-| Financial model (costs, revenue, runway by month) | Missing | | P1 | Founder | Spreadsheet: infrastructure, messaging, reviewer and legal costs, pricing, society ramp; break-even point |
+| Financial model (costs, revenue, runway by month) | Partial | First unit economics model in `docs/02-business/unit-economics/` (built from list prices and estimates) | P1 | Founder | Replace estimates with quotes and pilot numbers; chartered accountant to check structure and GST treatment |
 | Company incorporation, bank, GST, PAN, TAN | Missing | Legal checklist item 1 | P1 | Founder, CA | Before charging any society |
 | Go-to-market collateral: one-page brochure (English and Kannada), simple website, WhatsApp intro message | Missing | | P1 | Founder | After interviews confirm the message |
 | Pitch deck | Missing | | P3 | Founder | Only if raising money |
@@ -48,6 +48,8 @@ Status key: **Have**, **Partial**, **Missing**. Priority: **P0** before writing 
 | Data migration from other platforms (NoBrokerHood or Excel exports) | Partial | Import templates exist; competitor export mapping is PLT-14 (wave 2) | P1 | Founder | Ask the pilot society for a sample export; add a mapping before onboarding them |
 | Mobile apps | Have (specs for waves 2 and 3) | `docs/04-specs/mobile` | | | Build in wave 2 |
 | Specialist backend reviewer | Missing (identified as needed) | Engineering section 37.4 | P0 | Founder | Engage before sprint 5 |
+
+Progress (14 November 2026): the repository, gstack and the first ticket, W1-S0-01 (monorepo skeleton), are done ([PR #1](https://github.com/sanjays28/community-platform/pull/1)).
 
 ## 5. Operations, legal and trust
 

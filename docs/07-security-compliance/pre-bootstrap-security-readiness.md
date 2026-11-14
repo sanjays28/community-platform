@@ -44,7 +44,7 @@ The MFA scope decision is recorded as D-16. It matches ADR-0009 section 1 exactl
 | Cross-references (capabilities, AT IDs, threat IDs, operation IDs, ADR links) | Pass |
 | Schema applied as `migrator` after only the documented infrastructure step (PostgreSQL 16.15) | Pass, 0 errors |
 | `schema-checks.sql` | 57 of 57 pass |
-| All 55 Mermaid diagrams parse; D-61 re-rendered | Pass |
+| All 58 Mermaid diagrams parse; D-61 re-rendered | Pass |
 | `python3 tools/docs-site/check_docs.py` | Pass |
 | `mkdocs build --strict` | Pass |
 | Redocly lint | Not run here (it needs a package download); runs in CI from W1-S0-02 |
