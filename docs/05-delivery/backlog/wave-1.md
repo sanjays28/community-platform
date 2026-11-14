@@ -10,7 +10,7 @@ Milestones: **M1 Demo-ready admin dashboard on mocks** (end of sprint 4). **M2 R
 
 | ID | Title | References | Done when | Size | Status |
 | --- | --- | --- | --- | --- | --- |
-| W1-S0-01 | Monorepo skeleton | Eng 38.1, phase 0 step 4 | `make dev` serves web and `/v1/health`; `make test` passes | M | Todo |
+| W1-S0-01 | Monorepo skeleton | Eng 38.1, phase 0 step 4 | `make dev` serves web and `/v1/health`; `make test` passes | M | Done ([PR #1](https://github.com/sanjays28/community-platform/pull/1)) |
 | W1-S0-02 | CI pipeline | Phase 0 step 5, Eng 44 | Lint, types, tests, OpenAPI check, gitleaks block merges on failure; security baseline from W1-S0-09 | M | Todo |
 | W1-S0-03 | Dev environment deploy | Phase 0 step 6, Eng 42 | Merge to `main` deploys dev web and API | M | Todo |
 | W1-S0-04 | API client and MSW mock generation | ADR-0003, phase 0 step 7 | `make gen-client` produces typed client and mock handlers; CI fails if stale | M | Todo |
