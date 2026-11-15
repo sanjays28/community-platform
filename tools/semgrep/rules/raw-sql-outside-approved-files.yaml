@@ -2,13 +2,16 @@ rules:
   - id: raw-sql-outside-approved-files
     message: >-
       Raw SQL outside an approved file. Use the ORM or bound parameters (Eng 43.1 Injection).
-      Approved files today: migrations under backend/alembic/versions/ only. Adding another approved file is a
+      Approved files today: migrations under backend/alembic/versions/ only (the exclusion is anchored to the scan root backend, so a nested alembic/versions folder is still flagged). Adding another approved file is a
       deliberate change to this rule, reviewed with /cso --diff.
     severity: ERROR
     languages: [python]
     paths:
       exclude:
-        - "**/alembic/versions/**"
+        # anchored, so a nested alembic/versions folder is still flagged. Semgrep anchors to the git root in a
+        # checkout (first line) and to the scan target outside git (second line); both mean backend/alembic/versions.
+        - "/backend/alembic/versions/**"
+        - "/alembic/versions/**"
     pattern-either:
       - pattern: sqlalchemy.text(...)
       - pattern: $C.exec_driver_sql(...)

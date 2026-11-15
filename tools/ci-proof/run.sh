@@ -30,6 +30,16 @@ expect_pass() { # name -- command...
   if "$@" >"$TMP/out" 2>&1; then report "$name" passes PASS; else report "$name" passes "FAILED on the good sample"; fi
 }
 sg() { semgrep --config "$RULES" --metrics=off --disable-version-check --max-target-bytes 0 --error --quiet "$@"; }
+ROOT=$PWD
+new_tree() { # [bare] -> prints a fresh git-initialised mini repository (with the real .semgrepignore unless "bare")
+  local d; d=$(mktemp -d "$TMP/tree.XXXXXX")
+  mkdir -p "$d/backend/app" "$d/.github/workflows"
+  if [ "${1:-}" != bare ] && [ -f .semgrepignore ]; then cp .semgrepignore "$d/.semgrepignore"; fi
+  git -C "$d" init -q
+  printf '%s\n' "$d"
+}
+sg_tree() { (cd "$1" && semgrep --config "$ROOT/$RULES" --metrics=off --disable-version-check --max-target-bytes 0 --error --quiet backend); }
+gate() { bash "$ROOT/tools/ci/check_nosemgrep.sh" "$1"; }
 setup_ok() { # name file -- report a setup problem instead of a misleading "not proven"
   [ -s "$2" ] && return 0
   report "$1" setup "SETUP FAILED ($2 was not created; network?)"
@@ -44,7 +54,6 @@ expect_fail_with "semgrep route-without-require" route-without-require sg "$SAMP
 expect_fail_with "semgrep float-with-money" float-with-money sg "$SAMPLES/bad_float_money.py"
 expect_fail_with "semgrep bypassrls-or-disable-rls (migrations)" bypassrls-or-disable-rls-in-migrations sg "$SAMPLES/alembic/bad_migration.py"
 expect_pass "semgrep good app sample" sg "$SAMPLES/good_app.py"
-expect_pass "semgrep raw SQL allowed in alembic/versions" sg "$SAMPLES/alembic/versions/good_migration.py"
 
 # 2. pip-audit: a requirements file pinning an old, known-vulnerable package (generated here, not committed).
 printf 'requests==2.19.1\n' >"$TMP/vulnerable-requirements.txt"
@@ -90,13 +99,37 @@ npm_stale_ready=0; setup_ok "npm ci (stale lockfile)" "$TMP/npm-stale/package-lo
 printf '{"name":"proof","version":"1.0.0","private":true,"dependencies":{"left-pad":"1.3.0"}}\n' >"$TMP/npm-stale/package.json"
 [ "$npm_stale_ready" = 1 ] && expect_fail_with "npm ci (stale lockfile)" "in sync" bash -c "cd '$TMP/npm-stale' && npm ci --dry-run --ignore-scripts"
 
-# 5b. nosemgrep gate: a bare nosemgrep, or a .semgrepignore, must fail.
-mkdir -p "$TMP/nosemgrep-bad/app" "$TMP/nosemgrep-ignore/app"
-printf '# nosemgrep\n@router.get("/x")\ndef x():\n    return {}\n' >"$TMP/nosemgrep-bad/app/r.py"
-printf 'x = 1\n' >"$TMP/nosemgrep-ignore/app/ok.py"; printf 'app/\n' >"$TMP/nosemgrep-ignore/.semgrepignore"
-expect_pass "nosemgrep gate (real backend)" bash tools/ci/check_nosemgrep.sh backend
-expect_fail_with "nosemgrep gate (bare nosemgrep)" "Unexpected nosemgrep" bash tools/ci/check_nosemgrep.sh "$TMP/nosemgrep-bad"
-expect_fail_with "nosemgrep gate (.semgrepignore present)" "semgrepignore" bash tools/ci/check_nosemgrep.sh "$TMP/nosemgrep-ignore"
+# 5b. Suppression gate: every way to silence Semgrep that a pull request could add must be caught.
+expect_pass "suppression gate (real repository)" bash tools/ci/check_nosemgrep.sh
+t=$(new_tree); mkdir -p "$t/backend/app/modules/plt"; cp backend/app/modules/plt/router.py "$t/backend/app/modules/plt/"
+expect_pass "suppression gate (only the allowed /health line)" gate "$t"
+t=$(new_tree); printf '# nosem\n@router.get("/x")\ndef x():\n    return {}\n' >"$t/backend/app/r.py"
+expect_fail_with "suppression gate (# nosem shorthand)" "Unexpected suppression" gate "$t"
+t=$(new_tree); printf '# nosemgrep: raw-sql-outside-approved-files\nQ = 1\n' >"$t/backend/app/r.py"
+expect_fail_with "suppression gate (# nosemgrep: rule id)" "Unexpected suppression" gate "$t"
+t=$(new_tree); printf 'x = text("SELECT 1")  # nosem\n' >"$t/backend/app/r.py"
+expect_fail_with "suppression gate (end-of-line # nosem)" "Unexpected suppression" gate "$t"
+t=$(new_tree bare)
+expect_fail_with "suppression gate (.semgrepignore missing)" "semgrepignore" gate "$t"
+t=$(new_tree); printf '/backend/app/\n' >>"$t/.semgrepignore"
+expect_fail_with "suppression gate (.semgrepignore extra pattern)" "semgrepignore" gate "$t"
+t=$(new_tree); printf '*\n' >"$t/backend/app/.semgrepignore"
+expect_fail_with "suppression gate (nested .semgrepignore)" "semgrepignore" gate "$t"
+t=$(new_tree); printf 'jobs:\n  s:\n    steps:\n      - run: semgrep --config rules --exclude-rule raw-sql-outside-approved-files backend\n' >"$t/.github/workflows/x.yml"
+expect_fail_with "suppression gate (semgrep --exclude-rule in a workflow)" "forbidden semgrep option" gate "$t"
+
+# 5c. Semgrep skips tests/, test/, vendor/, build/, dist/ and node_modules/ by default; the project .semgrepignore
+#     replaces those defaults, so application code in vendor/, build/ or dist/ is still scanned.
+t=$(new_tree); for d in vendor build dist; do mkdir -p "$t/backend/app/$d"; cp "$SAMPLES/bad_raw_sql.py" "$t/backend/app/$d/m.py"; done
+for d in vendor build dist; do
+  expect_fail_with "semgrep scans backend/app/$d/ (project .semgrepignore)" "app/$d/m.py" sg_tree "$t"
+done
+
+# 5d. Only backend/alembic/versions/ may hold raw SQL, not a nested alembic/versions folder anywhere.
+t=$(new_tree); mkdir -p "$t/backend/alembic/versions"; cp "$SAMPLES/alembic/versions/good_migration.py" "$t/backend/alembic/versions/"
+expect_pass "raw SQL allowed in backend/alembic/versions" sg_tree "$t"
+t=$(new_tree); mkdir -p "$t/backend/app/x/alembic/versions"; cp "$SAMPLES/bad_nested_alembic_sql.py" "$t/backend/app/x/alembic/versions/"
+expect_fail_with "raw SQL flagged in a nested alembic/versions" "raw-sql-outside-approved-files" sg_tree "$t"
 
 # 6. Dependabot config: a copy without the uv entry must fail.
 sed 's/package-ecosystem: "uv"/package-ecosystem: "pip"/' .github/dependabot.yml >"$TMP/dependabot-missing-uv.yml"

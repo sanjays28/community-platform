@@ -1,0 +1,5 @@
+# Semgrep ignores tests/, test/, vendor/, build/, dist/ and node_modules/ anywhere by default, which would hide
+# application code placed in vendor/, build/ or dist/. A project file replaces those defaults.
+# Only backend/tests/ is ignored (database tests will contain raw SQL).
+# tools/ci/check_nosemgrep.sh fails if this file changes: edit the script in the same pull request, reviewed with /cso --diff.
+/backend/tests/

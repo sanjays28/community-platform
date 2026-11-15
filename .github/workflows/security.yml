@@ -38,8 +38,8 @@ jobs:
           uv venv "$RUNNER_TEMP/sec-venv"
           uv pip install --python "$RUNNER_TEMP/sec-venv/bin/python" --require-hashes -r tools/ci/requirements-security.txt
           echo "$RUNNER_TEMP/sec-venv/bin" >> "$GITHUB_PATH"
-      - name: Only the one allow-listed nosemgrep may exist
-        run: bash tools/ci/check_nosemgrep.sh backend
+      - name: No way to silence or skip Semgrep except the one allow-listed /health line
+        run: bash tools/ci/check_nosemgrep.sh
       - name: Run the project Semgrep rules on the backend (no file-size limit)
         run: semgrep --config tools/semgrep/rules --metrics=off --disable-version-check --max-target-bytes 0 --error backend
 
