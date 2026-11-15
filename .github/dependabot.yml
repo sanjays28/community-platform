@@ -1,0 +1,65 @@
+version: 2
+# Weekly update PRs, never newer than 7 days (the project's 7-day rule). Security updates are separate.
+updates:
+  - package-ecosystem: "uv"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  - package-ecosystem: "npm" # the pnpm workspace (pnpm-lock.yaml)
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  - package-ecosystem: "npm" # docs tools (package-lock.json)
+    directory: "/tools/docs-site"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  # Hashed CI tool files. Whether Dependabot recognises these file names is unverified; GitHub reports it
+  # on the Dependabot page after the first run.
+  - package-ecosystem: "pip"
+    directory: "/tools/docs-site"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+  - package-ecosystem: "pip"
+    directory: "/tools/ci"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3

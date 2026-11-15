@@ -1,0 +1,22 @@
+rules:
+  - id: route-without-require
+    message: >-
+      Every endpoint declares its capability with Depends(require('...')) (Eng 39). This route has no require(...).
+      A deliberate exception needs an inline "nosemgrep: route-without-require" comment with a reason.
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @$R.$M(...)
+              def $F(...):
+                  ...
+          - pattern: |
+              @$R.$M(...)
+              async def $F(...):
+                  ...
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(get|post|put|patch|delete|head|options|trace|api_route|websocket)$
+      # a real Depends(require(...)) on a line that is not a comment; text in comments or bodies does not count
+      - pattern-not-regex: (?m)^[^#\n]*Depends\(\s*require\(

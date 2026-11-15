@@ -1,0 +1,11 @@
+rules:
+  - id: set-without-local
+    message: >-
+      A SET statement without LOCAL leaks the setting to the next request on a pooled connection.
+      Use SET LOCAL (or set_config(..., true)) inside the request transaction (ADR-0008, Eng 39).
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include:
+        - "*.py"
+    pattern-regex: (?i)(?<=["'])\s*SET\s+(?!LOCAL\b)(?:SESSION\s+)?(?:ROLE\b|TIME\s+ZONE\b|[a-z_][\w.]*\s*(?:=|TO\b))

@@ -1,0 +1,11 @@
+rules:
+  - id: set-config-not-local
+    message: >-
+      set_config(..., false) sets the value for the whole session and leaks across requests on a pooled
+      connection. The third argument must be true (ADR-0008, Eng 39).
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include:
+        - "*.py"
+    pattern-regex: (?i)set_config\s*\((?:[^()]|\([^()]*\))*,\s*(?:false|'f'|"f"|'false'|"false")\s*\)
