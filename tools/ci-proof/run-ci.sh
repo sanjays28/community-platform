@@ -46,27 +46,28 @@ snap() { # paths... -> prints a fresh directory holding a copy of those tracked 
   printf '%s\n' "$d"
 }
 
-# 1. Backend: ruff, ruff format, mypy, pytest. Each bad sample is a new file in a fresh copy of backend/.
-b=$(snap backend)
+# 1. Backend: ruff, ruff format, mypy, pytest. Each bad sample is a new file in a fresh copy of backend/ (with config/, which the
+#    backend and the web workspace read at start-up since W1-S0-06; real CI checks out the whole repository).
+b=$(snap backend config)
 expect_pass "backend good sample: ruff check" inside "$b/backend" "$VENV/ruff" check .
 expect_pass "backend good sample: ruff format --check" inside "$b/backend" "$VENV/ruff" format --check .
 expect_pass "backend good sample: mypy" inside "$b/backend" "$VENV/mypy" app tests
 expect_pass "backend good sample: pytest" inside "$b/backend" "$VENV/python" -m pytest -q
-b=$(snap backend); printf 'import os\n' >"$b/backend/app/ci_proof_unused.py"
+b=$(snap backend config); printf 'import os\n' >"$b/backend/app/ci_proof_unused.py"
 expect_fail_with "backend: ruff check (unused import)" "F401" inside "$b/backend" "$VENV/ruff" check .
-b=$(snap backend); printf 'x=1\n' >"$b/backend/app/ci_proof_format.py"
+b=$(snap backend config); printf 'x=1\n' >"$b/backend/app/ci_proof_format.py"
 expect_fail_with "backend: ruff format --check (badly formatted)" "would be reformatted" inside "$b/backend" "$VENV/ruff" format --check .
-b=$(snap backend)
+b=$(snap backend config)
 expect_pass "backend proof runs against its own copy, not the real tree" inside "$b/backend" "$VENV/python" -c "import app, os, sys; sys.exit(0 if os.path.realpath(app.__file__).startswith(os.path.realpath(sys.argv[1])) else 1)" "$b/backend"
-b=$(snap backend); printf 'value: int = "text"\n' >"$b/backend/app/ci_proof_types.py"
+b=$(snap backend config); printf 'value: int = "text"\n' >"$b/backend/app/ci_proof_types.py"
 expect_fail_with "backend: mypy (type error)" "Found [0-9]+ error" inside "$b/backend" "$VENV/mypy" app tests
-b=$(snap backend); printf 'def test_w1_s0_02_fails_on_purpose():\n    assert False\n' >"$b/backend/tests/test_ci_proof_fail.py"
+b=$(snap backend config); printf 'def test_w1_s0_02_fails_on_purpose():\n    assert False\n' >"$b/backend/tests/test_ci_proof_fail.py"
 expect_fail_with "backend: pytest (failing test)" "failed" inside "$b/backend" "$VENV/python" -m pytest -q
-b=$(snap backend); for f in "$b"/backend/tests/test_*.py; do : >"$f"; done
+b=$(snap backend config); for f in "$b"/backend/tests/test_*.py; do : >"$f"; done
 expect_exit "backend: pytest (no tests found, exit code 5)" 5 inside "$b/backend" "$VENV/python" -m pytest -q
 
 # 2. Web: workspace scripts, eslint, tsc, vitest, next build, on a fresh install in a copy of the workspace.
-w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages)
+w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages config)
 if inside "$w" pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile >"$TMP/web-install.log" 2>&1; then
   expect_pass "web good sample: workspace scripts" python3 tools/ci/check_workspace_scripts.py "$w"
   expect_pass "web good sample: typecheck every package" inside "$w" pnpm -r typecheck
@@ -144,7 +145,7 @@ PY
 expect_fail_with "config check: a required brand field is missing" "short_name.*required" python3 "$ROOT/scripts/config/validate_config.py" "$TMP/config-bad"
 mkdir -p "$TMP/tokens-good"
 expect_pass "tokens: build from the real config/" node "$ROOT/packages/config/scripts/build-tokens.ts" --config "$ROOT/config" --out "$TMP/tokens-good"
-expect_pass "tokens: committed generated files match a fresh build" diff -r -x schema-types.ts "$TMP/tokens-good" "$ROOT/packages/config/generated"
+expect_pass "tokens: committed generated files match a fresh build" diff -rq -x schema-types.ts "$TMP/tokens-good" "$ROOT/packages/config/generated"
 cp -R "$ROOT/config" "$TMP/config-stale"
 python3 - "$TMP/config-stale/platform/theme.json" <<'PY'
 import json, re, sys
@@ -167,7 +168,7 @@ json.dump(data, open(path, "w", encoding="utf-8"))
 PY
 mkdir -p "$TMP/tokens-stale"
 node "$ROOT/packages/config/scripts/build-tokens.ts" --config "$TMP/config-stale" --out "$TMP/tokens-stale" >/dev/null 2>&1
-expect_fail_with "tokens: a changed theme colour makes the committed files stale" "differ" diff -r -x schema-types.ts "$TMP/tokens-stale" "$ROOT/packages/config/generated"
+expect_fail_with "tokens: a changed theme colour makes the committed files stale" "differ" diff -rq -x schema-types.ts "$TMP/tokens-stale" "$ROOT/packages/config/generated"
 
 # 5. Licences: the allow list rejects what it should (the real trees are checked by the licences job).
 ALLOW=$ROOT/tools/ci/licences-allow.txt
