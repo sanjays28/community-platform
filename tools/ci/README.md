@@ -56,7 +56,7 @@ These rules are tripwires for known bad patterns, not a full review. They are na
 
 # Main CI (W1-S0-02)
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`. Its jobs: `backend` (ruff, format check, mypy, pytest), `web` (frozen install, typecheck, eslint, vitest, `next build`), `openapi` (the generated contract matches its generator, then Redocly lint with zero errors and zero warnings), `config-check` (`scripts/config/validate_config.py config`), `tokens` (config package tests, then the token build must leave `packages/config/generated` unchanged), `brand-lint` (reads the live `config/`), `licences`, `gitleaks`, `ci-proof`, and `ci-gate`. `ci-gate` depends on all the others and fails if any of them failed, was skipped or was cancelled. When branch protection is available the required checks are `ci-gate`, `docs` and the seven `security.yml` jobs.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`. Its jobs: `backend` (ruff, format check, mypy, pytest), `web` (frozen install, typecheck, eslint, vitest, `next build`), `openapi` (the generated contract matches its generator, then Redocly lint with zero errors and zero warnings), `config-check` (`scripts/config/validate_config.py config`), `tokens` (config package tests, then the token build must leave `packages/config/generated` unchanged), `gen-client` (api-client and api-mocks tests, then both generators must leave their `generated` folders unchanged, plus the mock service worker guard), `openapi-breaking` (`check_openapi_breaking.sh`, see below), `brand-lint` (reads the live `config/`), `licences`, `gitleaks`, `ci-proof`, and `ci-gate`. `ci-gate` depends on all the others and fails if any of them failed, was skipped or was cancelled. When branch protection is available the required checks are `ci-gate`, `docs` and the seven `security.yml` jobs.
 
 ## New CI-only tools and why
 
@@ -67,6 +67,7 @@ None of these is shipped or a project dependency. All are installed only in CI, 
 | pyyaml, pip-licenses, prettytable, wcwidth, jsonschema and its four supporting packages (attrs, referencing, rpds-py, jsonschema-specifications) | pyyaml runs the API contract generator; pip-licenses lists Python licences for the licence check (prettytable and wcwidth are its dependencies); jsonschema runs `scripts/config/validate_config.py` (W1-S0-06) | `tools/ci/requirements-ci.txt`, with hashes |
 | Redocly CLI 2.77.0 | lints the API contract (zero errors and warnings) | `tools/ci/redocly/pnpm-lock.yaml` (integrity hash), installed with `--frozen-lockfile` |
 | gitleaks 8.30.1 | secret scan of the full history | release binary, SHA-256 checked against `tools/ci/gitleaks.sha256`. The scan runs with the explicit `tools/ci/gitleaks.toml` (a `.gitleaks.toml` elsewhere is ignored), and `check_gitleaks_config.sh` fails if that file or `.gitleaksignore` (exactly two approved fingerprints) changes |
+| oasdiff v1.37.0 (W1-S0-04) | the breaking-change diff of the API contract (Eng 44 "OpenAPI diff") | release binary (Apache-2.0), SHA-256 checked against `tools/ci/oasdiff.sha256` by `install_oasdiff.sh`. v1.38.0 was only 2 days old when this was chosen; v1.37.0 was 8 days old |
 
 ## Licence allow list
 
@@ -81,10 +82,30 @@ bash tools/ci-proof/run-ci.sh   # needs the hashed CI venv on PATH, backend/.ven
 
 `tools/ci-proof/run-ci.sh` shows each main CI check failing on a deliberately bad sample and passing on a good one. Fake secrets are built at run time and never committed. It deletes nothing: temporary folders are left for the runner to discard.
 
+## Breaking-change check for the API contract (W1-S0-04)
+
+`tools/ci/check_openapi_breaking.sh` runs in the `openapi-breaking` job and in the `ci-proof` rows. **From the merge of W1-S0-04, v1 changes are additive only, with no bypass and no allow list.** A real breaking change needs its own approved ticket. `docs/04-specs/api/openapi.yaml` is never edited by hand (the `openapi` job checks it against `generate_api_spec.py`).
+
+On a pull request the base is the contract in `HEAD^` (the target branch tip of the merge checkout); on a push to `main` it is the previous commit. Only "the contract did not exist on the base" passes without a comparison. A missing parent commit, a missing `oasdiff` or a missing severity file fails. Two checks always both run, and either one fails the script:
+
+1. **`oasdiff breaking`** with `--fail-on WARN` and `--severity-levels tools/ci/oasdiff-severity.txt`. New endpoints and new optional fields pass. Removed or renamed endpoints and fields, type changes, a new required request field and (for now) an added response enum value fail. oasdiff reports many removals only at info level, so the committed severity file raises these eight to error: `api-operation-id-removed`, `api-schema-removed`, `response-optional-property-removed`, `response-optional-write-only-property-removed`, `response-required-write-only-property-removed`, `response-property-enum-value-removed`, `optional-response-header-removed` and `response-non-success-status-removed`. Facts that surprised us:
+   - the file cannot hold comments (oasdiff rejects them: `invalid line #1`), so everything is explained here;
+   - an unknown ID makes oasdiff exit 106 (`invalid rule id`), so a stale ID fails loudly after an upgrade;
+   - the level words are `err`, `warn`, `info` and `none`.
+2. **`check_deprecated_removals.py`**. Five more checks were tried and **dropped from the severity file**: `api-removed-with-deprecation`, `api-path-removed-with-deprecation`, `request-parameter-removed-with-deprecation`, `request-property-removed-with-deprecation` and `response-required-property-removed-with-deprecation`. oasdiff treats a removal after a deprecation with a passed `x-sunset` date as "sanctioned" and never reports it, whatever the severity file says (and its deprecation-days flags did not change that). Left alone, anyone could deprecate something with a past sunset date and remove it in the next pull request. So this script enforces the rule instead: anything marked `deprecated: true` in the base contract must still exist in the head contract. Deprecating stays allowed, removing never. Identity: an operation is its path plus HTTP method; a parameter is its operation plus where it is sent (`in`) plus its name; a property is the JSON pointer of its schema's `properties` map plus its name. Items reached through `$ref` count. A renamed or moved item counts as removed. A file that cannot be read or parsed fails (exit 2).
+
+Every ID in the severity file needs a proof row: `tools/ci/make_breaking_samples.py` builds one-change copies of the real contract (13 removal cases, 8 cases that default levels already catch, and 5 pass cases: identical contract, added optional response field, added endpoint, added optional request field, operation marked deprecated but not removed) and `run-ci.sh` turns each into a row. `test_check_openapi_breaking.py` fails if the script stops passing `--severity-levels` or calling the deprecated-removals check, or if the file holds an ID without a sample. Run it locally with `bash tools/ci/install_oasdiff.sh /tmp/oasdiff`, `PATH=/tmp/oasdiff:$PATH bash tools/ci/check_openapi_breaking.sh` (needs `git`, `python3` with `pyyaml`).
+
+## Generated client and mocks (W1-S0-04)
+
+`make gen-client` regenerates `packages/api-client/generated` (types and the operation table) and `packages/api-mocks/generated` (mock handler table and schemas) from the contract. The `gen-client` job runs both generators and fails if `git status` shows any difference, so a contract change without regeneration cannot merge. `check_no_mock_service_worker.py` fails if a `mockServiceWorker*` file sits under any `public` folder or a `package.json` has an `msw.workerDirectory` entry (written by `msw init`): mocks are for tests only and no service worker may ship.
+
 ## Known limits
 
 - Brand lint reads the live `config/`. It skips only tool-managed folders (`node_modules`, `.venv`, `.next`, `__pycache__`, `.git`, `.expo`) and the token output at the exact path `packages/config/generated`. It fails on a file it cannot read. This is a deliberate difference from the starter copy, which skipped every folder named `generated`, `build`, `dist` or `coverage` and skipped unreadable files silently; it can only be stricter. It does not yet cover 2-character names, `.svg`/`.sh`/`.toml` files or named colours (follow-up).
-- No PostgreSQL service container yet, and no OpenAPI breaking-change diff (W1-S0-04).
+- No PostgreSQL service container yet.
+- The `oasdiff` binary is pinned by hand and is not tracked by Dependabot (like gitleaks and uv). The severity file raises only the removal checks listed below; other info-level checks of `oasdiff` (tags, security scopes, constraint relaxations in requests, media types) are not raised.
+- The breaking-change check compares the contract with the one in the parent commit (`HEAD^`, so the job checks out with `fetch-depth: 2`), not with a published release. There is no release yet.
 - `config-check` and `tokens` run only the validator and the token build. They do not check that every colour in the web app comes from a token (brand lint covers raw colour values only).
 - `ci-gate` only covers the jobs of `ci.yml`.
 - `check_workspace_scripts.py` checks that the scripts exist, not what they do. A package that defines `typecheck` as `echo ok` would pass.
