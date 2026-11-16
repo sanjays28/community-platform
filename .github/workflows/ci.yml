@@ -1,0 +1,240 @@
+name: ci
+
+# Main CI (W1-S0-02): backend, web, API contract, brand lint, licences, secret scan, a proof job, and one gate job.
+# ci-gate is the check to require on this workflow. docs.yml and security.yml are separate workflows with their own checks.
+# CI tools are installed only here, from hashed or locked files with releases at least 7 days old (see tools/ci/README.md).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install the locked backend environment
+        working-directory: backend
+        run: uv sync --locked
+      - name: Ruff lint
+        working-directory: backend
+        run: uv run --locked ruff check .
+      - name: Ruff format check
+        working-directory: backend
+        run: uv run --locked ruff format --check .
+      - name: mypy (strict)
+        working-directory: backend
+        run: uv run --locked mypy app tests
+      - name: pytest (fails if no test is found)
+        working-directory: backend
+        run: uv run --locked pytest -q
+
+  web:
+    name: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the locked JavaScript workspace
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: Every workspace package still has the scripts CI relies on
+        run: python3 tools/ci/check_workspace_scripts.py
+      - name: Type check every package
+        run: pnpm -r typecheck
+      - name: ESLint (web)
+        run: pnpm --filter @platform/web lint
+      - name: Vitest (web, fails if no test is found)
+        run: pnpm --filter @platform/web test
+      - name: next build (web)
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: pnpm --filter @platform/web build
+
+  openapi:
+    name: openapi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the pinned CI Python tools (pyyaml, pip-licenses)
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes -r tools/ci/requirements-ci.txt
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+      - name: The generated API contract matches its generator
+        run: bash tools/ci/check_openapi_drift.sh
+      - name: Install the pinned Redocly CLI (lockfile project)
+        run: pnpm install --dir tools/ci/redocly --frozen-lockfile --ignore-workspace --ignore-scripts --ignore-pnpmfile
+      - name: Redocly lint (zero errors, zero warnings)
+        run: tools/ci/redocly/node_modules/.bin/redocly lint docs/04-specs/api/openapi.yaml --config docs/04-specs/api/redocly.yaml --format=json | python3 tools/ci/check_redocly_zero.py
+
+  brand-lint:
+    name: brand-lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The folders brand lint reads exist
+        run: test -d backend && test -d web && test -d packages
+      - name: Brand lint (no product name, no raw colour in code; config read from the starter copy until W1-S0-06)
+        run: python3 docs/04-specs/config/starter/scripts/config/brand_lint.py docs/04-specs/config/starter/config backend web mobile packages
+
+  licences:
+    name: licences
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the pinned CI Python tools (pyyaml, pip-licenses)
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes -r tools/ci/requirements-ci.txt
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+      - name: Install the locked backend environment
+        working-directory: backend
+        run: uv sync --locked
+      - name: Install the locked JavaScript workspace
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: List Python licences (production and development)
+        run: pip-licenses --python backend/.venv/bin/python --from=mixed --format=json > "$RUNNER_TEMP/python-licences.json"
+      - name: List JavaScript licences (production and development)
+        run: pnpm -r licenses list --json > "$RUNNER_TEMP/js-licences.json"
+      - name: Check every licence against the allow list
+        run: python3 tools/ci/check_licences.py --allow tools/ci/licences-allow.txt --python-json "$RUNNER_TEMP/python-licences.json" --js-json "$RUNNER_TEMP/js-licences.json"
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download gitleaks and verify its pinned checksum
+        run: bash tools/ci/install_gitleaks.sh "$RUNNER_TEMP/gitleaks"
+      - name: Scan the full history for secrets
+        run: '"$RUNNER_TEMP/gitleaks/gitleaks" git --redact --no-banner --exit-code 1 .'
+
+  ci-proof:
+    name: ci-proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the pinned CI Python tools (pyyaml, pip-licenses)
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes -r tools/ci/requirements-ci.txt
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+      - name: Install the locked backend environment
+        working-directory: backend
+        run: uv sync --locked
+      - name: Install the locked JavaScript workspace
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: Install the pinned Redocly CLI (lockfile project)
+        run: pnpm install --dir tools/ci/redocly --frozen-lockfile --ignore-workspace --ignore-scripts --ignore-pnpmfile
+      - name: Download gitleaks and verify its pinned checksum
+        run: bash tools/ci/install_gitleaks.sh "$RUNNER_TEMP/gitleaks"
+      - name: Unit tests of the CI helper scripts
+        run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
+      - name: Show that every main CI check fails on its deliberately bad sample
+        env:
+          GITLEAKS_BIN: ${{ runner.temp }}/gitleaks/gitleaks
+        run: bash tools/ci-proof/run-ci.sh
+
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: ${{ always() }}
+    needs: [backend, web, openapi, brand-lint, licences, gitleaks, ci-proof]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every job above must have succeeded (skipped or cancelled counts as failed)
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 tools/ci/check_needs.py
