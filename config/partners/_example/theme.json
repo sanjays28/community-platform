@@ -1,0 +1,23 @@
+{
+  "$comment": "Overrides only. Every contrast pair is re-checked after merging.",
+  "modes": {
+    "light": {
+      "color": {
+        "brand": {
+          "50": {
+            "$type": "color",
+            "$value": "#EEF2FF"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#4338CA"
+          },
+          "700": {
+            "$type": "color",
+            "$value": "#3730A3"
+          }
+        }
+      }
+    }
+  }
+}

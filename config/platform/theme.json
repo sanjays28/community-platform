@@ -1,0 +1,326 @@
+{
+  "$schema": "../schema/theme.schema.json",
+  "modes": {
+    "light": {
+      "enabled": true,
+      "color": {
+        "brand": {
+          "50": {
+            "$type": "color",
+            "$value": "#F0FDFA"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#0F766E"
+          },
+          "700": {
+            "$type": "color",
+            "$value": "#115E59"
+          }
+        },
+        "ink": {
+          "400": {
+            "$type": "color",
+            "$value": "#64748B"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#475569"
+          },
+          "900": {
+            "$type": "color",
+            "$value": "#0F172A"
+          }
+        },
+        "line": {
+          "200": {
+            "$type": "color",
+            "$value": "#E2E8F0"
+          }
+        },
+        "surface": {
+          "0": {
+            "$type": "color",
+            "$value": "#FFFFFF"
+          },
+          "50": {
+            "$type": "color",
+            "$value": "#F8FAFC"
+          }
+        },
+        "on_brand": {
+          "$type": "color",
+          "$value": "#FFFFFF"
+        },
+        "success": {
+          "50": {
+            "$type": "color",
+            "$value": "#F0FDF4"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#15803D"
+          }
+        },
+        "warning": {
+          "50": {
+            "$type": "color",
+            "$value": "#FFFBEB"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#B45309"
+          }
+        },
+        "danger": {
+          "50": {
+            "$type": "color",
+            "$value": "#FEF2F2"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#B91C1C"
+          }
+        },
+        "info": {
+          "50": {
+            "$type": "color",
+            "$value": "#EFF6FF"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#1D4ED8"
+          }
+        }
+      }
+    },
+    "dark": {
+      "enabled": false,
+      "color": {
+        "brand": {
+          "50": {
+            "$type": "color",
+            "$value": "#042F2E"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#2DD4BF"
+          },
+          "700": {
+            "$type": "color",
+            "$value": "#5EEAD4"
+          }
+        },
+        "ink": {
+          "400": {
+            "$type": "color",
+            "$value": "#94A3B8"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#CBD5E1"
+          },
+          "900": {
+            "$type": "color",
+            "$value": "#F1F5F9"
+          }
+        },
+        "line": {
+          "200": {
+            "$type": "color",
+            "$value": "#334155"
+          }
+        },
+        "surface": {
+          "0": {
+            "$type": "color",
+            "$value": "#0F172A"
+          },
+          "50": {
+            "$type": "color",
+            "$value": "#020617"
+          }
+        },
+        "on_brand": {
+          "$type": "color",
+          "$value": "#042F2E"
+        },
+        "success": {
+          "50": {
+            "$type": "color",
+            "$value": "#052E16"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#4ADE80"
+          }
+        },
+        "warning": {
+          "50": {
+            "$type": "color",
+            "$value": "#451A03"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#FBBF24"
+          }
+        },
+        "danger": {
+          "50": {
+            "$type": "color",
+            "$value": "#450A0A"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#F87171"
+          }
+        },
+        "info": {
+          "50": {
+            "$type": "color",
+            "$value": "#172554"
+          },
+          "600": {
+            "$type": "color",
+            "$value": "#60A5FA"
+          }
+        }
+      }
+    }
+  },
+  "typography": {
+    "font_family": {
+      "latin": "Inter, system-ui, sans-serif",
+      "indic": {
+        "kn": "Noto Sans Kannada",
+        "hi": "Noto Sans Devanagari",
+        "mr": "Noto Sans Devanagari",
+        "ta": "Noto Sans Tamil",
+        "te": "Noto Sans Telugu",
+        "ml": "Noto Sans Malayalam",
+        "bn": "Noto Sans Bengali"
+      }
+    },
+    "size_px": {
+      "caption": 12,
+      "body_small": 14,
+      "body": 16,
+      "lead": 18,
+      "title": 20,
+      "heading": 24,
+      "display": 30
+    },
+    "line_height": {
+      "body": 1.5,
+      "heading": 1.25,
+      "indic": 1.6
+    },
+    "weight": {
+      "body": 400,
+      "label": 500,
+      "heading": 600,
+      "amount": 600
+    },
+    "numeric": "tabular-nums"
+  },
+  "space_px": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64
+  ],
+  "radius_px": {
+    "input": 6,
+    "button": 6,
+    "card": 8,
+    "dialog": 12,
+    "badge": 9999
+  },
+  "elevation": {
+    "card": "none",
+    "menu": "0 4px 12px rgba(15, 23, 42, 0.12)",
+    "dialog": "0 12px 32px rgba(15, 23, 42, 0.18)"
+  },
+  "breakpoints_px": {
+    "sm": 640,
+    "md": 768,
+    "lg": 1024,
+    "xl": 1280
+  },
+  "touch_target_min_px": 44,
+  "checks": {
+    "contrast_pairs": [
+      {
+        "fg": "color.ink.900",
+        "bg": "color.surface.0",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.ink.900",
+        "bg": "color.surface.50",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.ink.600",
+        "bg": "color.surface.0",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.ink.600",
+        "bg": "color.surface.50",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.on_brand",
+        "bg": "color.brand.600",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.on_brand",
+        "bg": "color.brand.700",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.brand.600",
+        "bg": "color.surface.0",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.ink.900",
+        "bg": "color.brand.50",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.success.600",
+        "bg": "color.success.50",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.warning.600",
+        "bg": "color.warning.50",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.danger.600",
+        "bg": "color.danger.50",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.info.600",
+        "bg": "color.info.50",
+        "min_ratio": 4.5
+      },
+      {
+        "fg": "color.ink.400",
+        "bg": "color.surface.0",
+        "min_ratio": 4.5
+      }
+    ]
+  }
+}

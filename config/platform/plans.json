@@ -1,0 +1,76 @@
+{
+  "$schema": "../schema/plans.schema.json",
+  "trial_days": 30,
+  "grace_days": 15,
+  "plans": [
+    {
+      "code": "essential",
+      "label": "Essential",
+      "modules": [
+        "plt",
+        "res",
+        "fin",
+        "com",
+        "hlp"
+      ],
+      "price_per_unit_paise": 1000,
+      "minimum_paise": 250000,
+      "public": true,
+      "limits": {
+        "admins": 10,
+        "storage_gb": 10,
+        "whatsapp_messages_per_unit_month": 12
+      }
+    },
+    {
+      "code": "complete",
+      "label": "Complete",
+      "modules": [
+        "plt",
+        "res",
+        "fin",
+        "com",
+        "hlp",
+        "gate",
+        "fac",
+        "stf",
+        "gov"
+      ],
+      "price_per_unit_paise": 1500,
+      "minimum_paise": 400000,
+      "public": true,
+      "limits": {
+        "admins": 25,
+        "storage_gb": 50,
+        "whatsapp_messages_per_unit_month": 20
+      }
+    },
+    {
+      "code": "enterprise",
+      "label": "Enterprise",
+      "modules": [
+        "plt",
+        "res",
+        "fin",
+        "com",
+        "hlp",
+        "gate",
+        "fac",
+        "stf",
+        "gov",
+        "iot",
+        "anl",
+        "bld",
+        "mkt"
+      ],
+      "price_per_unit_paise": null,
+      "minimum_paise": null,
+      "public": false,
+      "limits": {
+        "admins": null,
+        "storage_gb": null,
+        "whatsapp_messages_per_unit_month": null
+      }
+    }
+  ]
+}

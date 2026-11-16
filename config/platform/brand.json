@@ -1,0 +1,60 @@
+{
+  "$schema": "../schema/brand.schema.json",
+  "product": {
+    "name": "CommunityOS",
+    "short_name": "CommunityOS",
+    "tagline": "Dues, notices and requests for your apartment, in one place.",
+    "description": "Apartment and association management for India."
+  },
+  "former_names": [],
+  "company": {
+    "legal_name": null,
+    "gstin": null,
+    "registered_address": null,
+    "website": null
+  },
+  "support": {
+    "email": "support@platform.example",
+    "phone": null,
+    "whatsapp": null,
+    "hours": "Monday to Saturday, 9:00 to 18:00 IST"
+  },
+  "domains": {
+    "app": "app.platform.example",
+    "api": "api.platform.example",
+    "docs": "docs.platform.example",
+    "dev_app": "dev.platform.example",
+    "dev_api": "api.dev.platform.example",
+    "staging_app": "staging.platform.example"
+  },
+  "messaging": {
+    "email_from_name": "CommunityOS",
+    "email_from_address": "no-reply@platform.example",
+    "sms_sender_id": null,
+    "whatsapp_display_name": null
+  },
+  "mobile": {
+    "deep_link_scheme": null,
+    "resident": {
+      "app_name": "CommunityOS",
+      "android_package": null,
+      "ios_bundle_id": null
+    },
+    "guard": {
+      "app_name": "CommunityOS Gate",
+      "android_package": null,
+      "ios_bundle_id": null
+    }
+  },
+  "legal": {
+    "privacy_path": "/privacy",
+    "terms_path": "/terms"
+  },
+  "assets": {
+    "logo": "assets/brand/logo.svg",
+    "logo_mark": "assets/brand/logo-mark.svg",
+    "favicon": "assets/brand/favicon.svg",
+    "app_icon_source": "assets/brand/app-icon-1024.png",
+    "email_header": "assets/brand/email-header.png"
+  }
+}
