@@ -2,9 +2,17 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["src", "scripts", "test", "generated"]
+  "include": [
+    "src",
+    "seed",
+    "scripts",
+    "test",
+    "generated"
+  ]
 }
