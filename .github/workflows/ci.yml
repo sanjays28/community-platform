@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -110,6 +110,7 @@ jobs:
       - name: Install the pinned Redocly CLI (lockfile project)
         run: pnpm install --dir tools/ci/redocly --frozen-lockfile --ignore-workspace --ignore-scripts --ignore-pnpmfile
       - name: Redocly lint (zero errors, zero warnings)
+        shell: bash
         run: tools/ci/redocly/node_modules/.bin/redocly lint docs/04-specs/api/openapi.yaml --config docs/04-specs/api/redocly.yaml --format=json | python3 tools/ci/check_redocly_zero.py
 
   brand-lint:

@@ -14,7 +14,7 @@ case "$(uname -s)-$(uname -m)" in
 esac
 file="gitleaks_${version}_${asset}.tar.gz"
 mkdir -p "$dest"
-curl --fail --silent --show-error --location --retry 3 \
+curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 3 \
   -o "$dest/$file" "https://github.com/gitleaks/gitleaks/releases/download/v${version}/${file}"
 grep " ${file}\$" "$sums" >"$dest/expected.sha256" || { echo "no checksum for $file in $sums"; exit 1; }
 if command -v sha256sum >/dev/null 2>&1; then
