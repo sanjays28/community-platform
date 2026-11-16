@@ -22,6 +22,21 @@ const isColor = (node: Node): node is Color => typeof node === "object" && "$val
 const kebab = (key: string): string => key.replaceAll("_", "-");
 const camel = (key: string): string => key.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 
+/** Two theme keys that turn into the same output name would silently overwrite each other: refuse. */
+function assertUnique(names: string[], where: string): void {
+  const seen = new Set<string>();
+  for (const name of names) {
+    if (seen.has(name)) throw new Error(`theme: two keys give the same token name ${name} in ${where}`);
+    seen.add(name);
+  }
+}
+
+/** Object.fromEntries over camel-cased keys, refusing a collision. */
+function camelEntries<T>(values: Record<string, T>, where: string): Record<string, T> {
+  assertUnique(Object.keys(values).map(camel), where);
+  return Object.fromEntries(Object.entries(values).map(([k, v]) => [camel(k), v]));
+}
+
 /** Flatten a colour tree into [path, hex] pairs, in file order. A group that is itself a token has the path of the group. */
 function flattenColors(tree: Record<string, Node>, prefix: string[] = []): Array<[string[], string]> {
   const out: Array<[string[], string]> = [];
@@ -58,6 +73,7 @@ function objectLiteral(value: unknown, indent: number): string {
 }
 
 function colorObject(tree: Record<string, Node>): Record<string, unknown> {
+  assertUnique(Object.keys(tree).map(camel), "colour keys");
   const out: Record<string, unknown> = {};
   for (const [key, node] of Object.entries(tree)) {
     out[camel(key)] = isColor(node) ? node.$value : colorObject(node as Record<string, Node>);
@@ -88,21 +104,24 @@ export function buildTokens(theme: Theme): BuiltTokens {
   css.push(...Object.entries(theme.elevation ?? {}).map(([k, v]) => `  --shadow-${kebab(k)}: ${v};`));
   css.push(...sizeVars("breakpoint", theme.breakpoints_px, "px"));
   css.push(`  --touch-target-min: ${theme.touch_target_min_px}px;`);
+  assertUnique(css.filter((line) => line.startsWith("  --")).map((line) => line.split(":")[0] as string), "the @theme block");
   css.push("}");
   if (dark.enabled) {
-    css.push("", '[data-theme="dark"] {', ...colorVars(dark.color as Record<string, Node>), "}");
+    const darkVars = colorVars(dark.color as Record<string, Node>);
+    assertUnique(darkVars.map((line) => line.split(":")[0] as string), "the dark colours");
+    css.push("", '[data-theme="dark"] {', ...darkVars, "}");
   }
 
   const rn: Record<string, unknown> = {
     color: colorObject(light),
     space: Object.fromEntries(theme.space_px.map((n) => [String(n), n])),
-    radius: Object.fromEntries(Object.entries(theme.radius_px).map(([k, v]) => [camel(k), v])),
-    fontSize: Object.fromEntries(Object.entries(type.size_px).map(([k, v]) => [camel(k), v])),
-    lineHeight: Object.fromEntries(Object.entries(type.line_height).map(([k, v]) => [camel(k), v])),
-    fontWeight: Object.fromEntries(Object.entries(type.weight).map(([k, v]) => [camel(k), v])),
+    radius: camelEntries(theme.radius_px, "radius"),
+    fontSize: camelEntries(type.size_px, "font sizes"),
+    lineHeight: camelEntries(type.line_height, "line heights"),
+    fontWeight: camelEntries(type.weight, "font weights"),
     fontFamily: { latin: type.font_family.latin, indic: type.font_family.indic },
-    shadow: Object.fromEntries(Object.entries(theme.elevation ?? {}).map(([k, v]) => [camel(k), v])),
-    breakpoint: Object.fromEntries(Object.entries(theme.breakpoints_px).map(([k, v]) => [camel(k), v])),
+    shadow: camelEntries(theme.elevation ?? {}, "shadows"),
+    breakpoint: camelEntries(theme.breakpoints_px, "breakpoints"),
     touchTargetMin: theme.touch_target_min_px,
   };
   let ts = `// ${GENERATED}\nexport const theme = ${objectLiteral(rn, 0)} as const;\n`;

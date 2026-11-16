@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -82,6 +83,36 @@ describe("W1-S0-06 token build", () => {
         const name = "--" + token.replaceAll("_", "-").replaceAll(".", "-");
         expect(css).toContain(name + ":");
       }
+    }
+  });
+});
+
+describe("W1-S0-06 token build safety (review findings)", () => {
+  it("W1-S0-06 two theme keys that become the same CSS variable name are refused", () => {
+    const t = theme();
+    (t.radius_px as Record<string, number>)["card_extra"] = 4;
+    (t.radius_px as Record<string, number>)["card-extra"] = 6;
+    expect(() => buildTokens(t)).toThrow(/same token name/);
+  });
+
+  it("W1-S0-06 two theme keys that become the same TypeScript key are refused", () => {
+    const t = theme();
+    (t.radius_px as Record<string, number>)["card_extra"] = 4;
+    (t.radius_px as Record<string, number>)["cardExtra"] = 6;
+    expect(() => buildTokens(t)).toThrow(/same token name/);
+  });
+
+  it("W1-S0-06 build-tokens refuses a flag that has no value instead of writing to the default folder", () => {
+    const script = fileURLToPath(new URL("../scripts/build-tokens.ts", import.meta.url));
+    for (const flag of ["--out", "--config"]) {
+      let failed = false;
+      try {
+        execFileSync("node", [script, flag], { stdio: "pipe" });
+      } catch (error) {
+        failed = true;
+        expect(String((error as { stderr?: Buffer }).stderr)).toContain(flag);
+      }
+      expect(failed).toBe(true);
     }
   });
 });

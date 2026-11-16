@@ -83,7 +83,7 @@ bash tools/ci-proof/run-ci.sh   # needs the hashed CI venv on PATH, backend/.ven
 
 ## Known limits
 
-- Brand lint reads the live `config/`. It skips `build`, `dist`, `coverage` and similar folders by design, and skips token output only at the exact path `packages/config/generated`. This is a deliberate difference from the starter copy, which skipped every folder named `generated`; it can only be stricter.
+- Brand lint reads the live `config/`. It skips only tool-managed folders (`node_modules`, `.venv`, `.next`, `__pycache__`, `.git`, `.expo`) and the token output at the exact path `packages/config/generated`. It fails on a file it cannot read. This is a deliberate difference from the starter copy, which skipped every folder named `generated`, `build`, `dist` or `coverage` and skipped unreadable files silently; it can only be stricter. It does not yet cover 2-character names, `.svg`/`.sh`/`.toml` files or named colours (follow-up).
 - No PostgreSQL service container yet, and no OpenAPI breaking-change diff (W1-S0-04).
 - `config-check` and `tokens` run only the validator and the token build. They do not check that every colour in the web app comes from a token (brand lint covers raw colour values only).
 - `ci-gate` only covers the jobs of `ci.yml`.

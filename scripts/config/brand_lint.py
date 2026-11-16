@@ -15,10 +15,11 @@ import json, os, re, sys
 
 CODE_EXT = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".css", ".scss", ".html", ".jinja", ".j2", ".json", ".yaml", ".yml", ".md"}
 COLOR_EXT = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".css", ".scss", ".html", ".jinja", ".j2"}
-SKIP_DIRS = {"node_modules", ".venv", ".next", "dist", "build", "__pycache__", ".git", "coverage", ".expo"}
+SKIP_DIRS = {"node_modules", ".venv", ".next", "__pycache__", ".git", ".expo"}
 # Deliberate difference from the starter copy (W1-S0-06): the starter skipped every folder named "generated" at any depth,
 # which could hide a raw colour or the product name in hand-written code. Only the token build output is skipped, by exact path.
-# This can only make the lint stricter, never skip more than the starter did.
+# Folders named build, dist and coverage are no longer skipped either (hand-written code can live there), and a file that cannot
+# be read is now a violation instead of being skipped silently. This can only make the lint stricter, never skip more than the starter did.
 GENERATED_DIRS = {"packages/config/generated"}
 COLOR_RE = re.compile(r"(?<![\w&])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgb|rgba|hsl|hsla)\s*\(")
 
@@ -55,7 +56,9 @@ def main(argv):
                 path = os.path.join(dp, fn)
                 try:
                     lines = open(path, encoding="utf-8").read().splitlines()
-                except (UnicodeDecodeError, OSError):
+                except (UnicodeDecodeError, OSError) as exc:
+                    print("%s:0: cannot read file, so it cannot be linted (%s)" % (path, type(exc).__name__))
+                    found += 1
                     continue
                 for i, line in enumerate(lines, 1):
                     if "brand-lint: allow" in line:

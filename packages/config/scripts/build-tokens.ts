@@ -8,7 +8,14 @@ import { buildTokens } from "../src/tokens.ts";
 
 function option(name: string, fallback: string): string {
   const at = process.argv.indexOf(name);
-  return at >= 0 && process.argv[at + 1] ? (process.argv[at + 1] as string) : fallback;
+  if (at < 0) return fallback;
+  const value = process.argv[at + 1];
+  // A flag with no value must not fall back to the default folder (it would overwrite the committed files).
+  if (!value || value.startsWith("--")) {
+    console.error(`build-tokens: ${name} needs a value`);
+    process.exit(2);
+  }
+  return value;
 }
 
 const out = option("--out", fileURLToPath(new URL("../generated", import.meta.url)));

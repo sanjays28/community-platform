@@ -130,6 +130,14 @@ printf 'a { color: #ff0000; }\n' >"$TMP/brand-gen-other/web/generated/x.css"
 printf 'a { color: #ff0000; }\n' >"$TMP/brand-gen-ok/packages/config/generated/tokens.css"
 expect_fail_with "brand lint: colour in a non-token generated folder" "raw colour value" inside "$TMP/brand-gen-other" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
 expect_pass "brand lint: token build output folder is skipped by exact path" inside "$TMP/brand-gen-ok" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+for d in unreadable build dist coverage; do mkdir -p "$TMP/brand-$d/backend" "$TMP/brand-$d/web" "$TMP/brand-$d/packages"; done
+printf 'x = 1\n\377\376 not utf-8\n' >"$TMP/brand-unreadable/backend/bad.py"
+for d in build dist; do mkdir -p "$TMP/brand-$d/web/$d"; printf 'a { color: #ff0000; }\n' >"$TMP/brand-$d/web/$d/x.css"; done
+mkdir -p "$TMP/brand-coverage/packages/x/coverage"; printf 'a { color: #ff0000; }\n' >"$TMP/brand-coverage/packages/x/coverage/x.css"
+expect_fail_with "brand lint: a file that cannot be read is a violation" "cannot read file" inside "$TMP/brand-unreadable" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: a colour in a folder named build is found" "raw colour value" inside "$TMP/brand-build" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: a colour in a folder named dist is found" "raw colour value" inside "$TMP/brand-dist" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: a colour in a folder named coverage is found" "raw colour value" inside "$TMP/brand-coverage" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
 expect_pass "brand lint: the real tree is clean against the live config" inside "$ROOT" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web mobile packages
 
 # 4c. Config checks (W1-S0-06): config/ must validate, and the committed token files must match what config/ builds.
