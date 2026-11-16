@@ -39,6 +39,15 @@ describe("W1-S0-04 RFC 9457 problem details", () => {
     }
   });
 
+  it("W1-S0-04 the status is the HTTP status of the response, not the number in the body (a proxy can rewrite one of them)", () => {
+    try {
+      unwrap({ error: { ...problemBody, status: 409 }, response: new Response(null, { status: 503 }) });
+      expect.unreachable("unwrap must throw");
+    } catch (error) {
+      expect((error as ApiProblemError).status).toBe(503);
+    }
+  });
+
   it("W1-S0-04 a problem carries feature_key and reason for plt.feature_not_enabled", () => {
     const body = { ...problemBody, status: 403, code: "plt.feature_not_enabled", feature_key: "fin.reports", reason: "not_in_plan", errors: [] };
     try {

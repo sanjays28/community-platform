@@ -24,7 +24,8 @@ export class ApiProblemError extends Error {
     this.name = "ApiProblemError";
     this.code = problem.code;
     this.title = problem.title;
-    this.status = problem.status;
+    // The HTTP status of the response is the truth: a proxy can rewrite it and leave the body alone.
+    this.status = response.status;
     this.detail = problem.detail;
     this.requestId = problem.request_id || response.headers.get("X-Request-Id") || "";
     this.errors = problem.errors ?? [];
