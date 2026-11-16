@@ -1,0 +1,3 @@
+{"society_id":"7650d5c7-59aa-4bee-93a0-ee2f8830fc12","items":[
+{"user_id":"8bb7932c-6bd7-40aa-903d-3b302271997f","display_name":"Anjali Chandra","phone_e164":"+910001097797","email":"anjali.chandra.126@example.invalid","preferred_language":"hi","memberships":[{"society_id":"7650d5c7-59aa-4bee-93a0-ee2f8830fc12","society_name":"Sunrise Residency","role_keys":["TRE"],"capabilities":["res.directory.read","res.resident.read","fin.invoice.read","com.notice.read"],"unit_ids":["2f2ae201-536d-4af1-8acf-def135aec410"],"requires_mfa":true,"block_scopes":null}],"mfa_enrolled":true,"platform_roles":[],"session_state":"active"}
+]}

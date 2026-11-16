@@ -1,0 +1,3 @@
+{"society_id":"7650d5c7-59aa-4bee-93a0-ee2f8830fc12","items":[
+{"billed_paise":996442500,"collected_paise":970609200,"outstanding_paise":25790500,"advance_paise":0,"suspense_paise":650000,"aging":[{"bucket":"current","units":20,"amount_paise":495500},{"bucket":"d1_30","units":20,"amount_paise":8275000},{"bucket":"d31_60","units":20,"amount_paise":8605000},{"bucket":"d61_90","units":13,"amount_paise":5331500},{"bucket":"d90_plus","units":7,"amount_paise":3083500}],"by_mode":{"gateway":641536300,"bank":214846500,"cash":114226400}}
+]}

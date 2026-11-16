@@ -17,7 +17,11 @@ CI regenerates both packages and fails if the committed files differ (job `gen-c
 - A list returns one page: `items` and `next_cursor: null`.
 - The generator refuses what it cannot mock instead of skipping it: a `trace` operation (msw has no TRACE handler), a duplicate `operationId` and an operation without a 2xx response. The example builder does not handle `allOf` or `additionalProperties` maps (the contract has none; the test that validates every default response against its schema will catch the first one that appears).
 - `GET /v1/me` is the one hand-written response (`src/overrides/me.ts`). Every value is fictitious: `Demo Resident`, `+910000000001`, `demo.resident@example.invalid`, `Demo Residency`.
-- Mocks are **stateless**: a write does not change a later read. In-memory state for demos comes with the fixtures (seed-and-demo-data.md section 35).
+- Mocks are **stateless**: a write does not change a later read. In-memory state for demos comes with the screen tickets (seed-and-demo-data.md section 5).
+
+## Demo data
+
+`make seed-demo` generates the Sunrise Residency fixtures in `fixtures/` (deterministic, fictitious, validated against the contract). See `fixtures/README.md` for what is in them and every demo choice. `createHandlers({ dataset })` serves them for reads; without a dataset the handlers behave as described above.
 
 ## Use in a test
 

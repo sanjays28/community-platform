@@ -1,0 +1,6 @@
+{"society_id":"7650d5c7-59aa-4bee-93a0-ee2f8830fc12","items":[
+{"id":"197923bd-21cb-4b6b-90ba-03ad99248fad","version":1,"created_at":"2025-10-01T10:00:00+05:30","name":"Tower A","floors":10,"sort_order":1},
+{"id":"e4ab189d-6341-4c34-82c8-24de845e1ecb","version":1,"created_at":"2025-10-01T10:00:00+05:30","name":"Tower B","floors":10,"sort_order":2},
+{"id":"8575f829-8635-4981-80ab-dfa8911582a6","version":1,"created_at":"2025-10-01T10:00:00+05:30","name":"Tower C","floors":10,"sort_order":3},
+{"id":"71cd5751-4258-478a-a806-c74749d5966c","version":1,"created_at":"2025-10-01T10:00:00+05:30","name":"Tower D","floors":10,"sort_order":4}
+]}

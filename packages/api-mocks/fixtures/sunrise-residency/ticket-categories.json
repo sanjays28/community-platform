@@ -1,0 +1,10 @@
+{"society_id":"7650d5c7-59aa-4bee-93a0-ee2f8830fc12","items":[
+{"id":"3d4f2601-4852-4344-80ad-52303b238b9e","name":"Plumbing","is_safety":false,"sla_first_response_minutes":60,"sla_resolution_minutes":1440,"is_active":true},
+{"id":"bd62ce75-a03c-4348-b780-af2c62a2910f","name":"Electrical","is_safety":true,"sla_first_response_minutes":15,"sla_resolution_minutes":240,"is_active":true},
+{"id":"a0e4f871-8958-42c5-aee0-a9e87e439da3","name":"Lift","is_safety":true,"sla_first_response_minutes":15,"sla_resolution_minutes":240,"is_active":true},
+{"id":"320c365c-45da-4e2d-9617-6531a8dab097","name":"Security","is_safety":false,"sla_first_response_minutes":60,"sla_resolution_minutes":1440,"is_active":true},
+{"id":"f62d0018-d054-435b-8e87-a4ba19136614","name":"Housekeeping","is_safety":false,"sla_first_response_minutes":60,"sla_resolution_minutes":1440,"is_active":true},
+{"id":"f459ed2e-46c9-4dbe-910a-5e1cb8f2536f","name":"Parking","is_safety":false,"sla_first_response_minutes":60,"sla_resolution_minutes":1440,"is_active":true},
+{"id":"91db4d66-f1e1-4f08-beb8-d2cefddf7aeb","name":"Noise","is_safety":false,"sla_first_response_minutes":60,"sla_resolution_minutes":1440,"is_active":true},
+{"id":"d4d3b860-95c3-4abd-a8ad-208154c76ae5","name":"Others","is_safety":false,"sla_first_response_minutes":60,"sla_resolution_minutes":1440,"is_active":true}
+]}
