@@ -1,12 +1,14 @@
 // One MSW handler per operation of the contract, generated data driven (generated/operations.ts and schemas.json).
-// Mocks are stateless in this ticket: a write does not change a later read. Fixtures and in-memory state come with S0-05.
+// Mocks are stateless: a write does not change a later read. Opt-in demo data (W1-S0-05): createHandlers({}, { dataset }) serves reads from the fixtures.
 import type { OperationId } from "@platform/api-client";
 import { HttpResponse, http } from "msw";
 import type { HttpHandler, HttpResponseResolver } from "msw";
 
 import { mockOperations } from "../generated/operations.ts";
 import schemas from "../generated/schemas.json" with { type: "json" };
+import type { Dataset } from "./dataset.ts";
 import { buildExample } from "./example.ts";
+import { fixtureResolvers } from "./fixture-handlers.ts";
 import { getMe } from "./overrides/me.ts";
 
 /** Replace the default response of one operation. Receives the msw resolver info (request, params). */
@@ -17,8 +19,15 @@ const DEFAULTS: Overrides = { get_me: getMe };
 /** A literal path must be tried before a parameter path of the same shape (msw uses the first match). */
 const parameterCount = (path: string): number => path.split("/").filter((part) => part.startsWith(":")).length;
 
-export function createHandlers(overrides: Overrides = {}): HttpHandler[] {
-  const resolvers: Overrides = { ...DEFAULTS, ...overrides };
+export interface HandlerOptions {
+  /** Serve reads from this demo dataset. Without it every default is the contract placeholder, as before. */
+  dataset?: Dataset;
+}
+
+/** Precedence, highest first: the caller's overrides, the dataset (when given), the built-in defaults, the contract placeholder. */
+export function createHandlers(overrides: Overrides = {}, options: HandlerOptions = {}): HttpHandler[] {
+  const fromDataset = options.dataset ? (fixtureResolvers(options.dataset) as Overrides) : {};
+  const resolvers: Overrides = { ...DEFAULTS, ...fromDataset, ...overrides };
   const ordered = [...mockOperations].sort((a, b) => parameterCount(a.path) - parameterCount(b.path));
   return ordered.map((operation) => {
     const method = operation.method.toLowerCase() as "get" | "post" | "put" | "patch" | "delete" | "options" | "head";

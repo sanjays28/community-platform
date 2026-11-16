@@ -21,7 +21,7 @@ CI regenerates both packages and fails if the committed files differ (job `gen-c
 
 ## Demo data
 
-`make seed-demo` generates the Sunrise Residency fixtures in `fixtures/` (deterministic, fictitious, validated against the contract). See `fixtures/README.md` for what is in them and every demo choice. `createHandlers({ dataset })` serves them for reads; without a dataset the handlers behave as described above.
+`make seed-demo` generates the Sunrise Residency fixtures in `fixtures/` (deterministic, fictitious, validated against the contract). See `fixtures/README.md` for what is in them and every demo choice. `createHandlers({}, { dataset: loadFixtures() })` (`loadFixtures` is in `@platform/api-mocks/node`) serves them for reads: lists with `limit` (default 50, at most 200) and `cursor` paging, a few exact-match filters, details by id, `GET /v1/me`, settings, dashboard and finance summary. A society id other than the demo society is `404 common.not_found`. Writes stay placeholders and change nothing. Not served from fixtures yet (placeholder data remains): reports, the account ledger, the unit statement, run results and diffs, reminders, block collection, audit events and messaging. Without a dataset the handlers behave as described above.
 
 ## Use in a test
 

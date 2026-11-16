@@ -73,4 +73,4 @@ Recorded in issue #138 and the parity follow-up #143; no spec was edited. `seed-
 
 ## How the mock handlers use it
 
-`createHandlers({ dataset })` serves these fixtures for list and detail reads. Without a dataset the handlers behave exactly as before (placeholder data from the contract, one hand-written `GET /v1/me`). Writes stay placeholders and mocks stay stateless: in-memory changes for demos and the browser bundle come with the screen tickets.
+`createHandlers({}, { dataset: loadFixtures() })` serves these fixtures for list and detail reads (see the package README for what is and is not served). Without a dataset the handlers behave exactly as before (placeholder data from the contract, one hand-written `GET /v1/me`). Writes stay placeholders and mocks stay stateless: in-memory changes for demos and the browser bundle come with the screen tickets.
