@@ -96,6 +96,41 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("python3 scripts/config/brand_lint.py config backend web mobile packages", job)
         self.assertNotIn("docs/04-specs/config/starter", job)
 
+    def test_w1_s0_04_gen_client_job_regenerates_the_client_and_mocks_and_fails_on_stale_files(self):
+        text = read()
+        self.assertIn("gen-client", job_names(text))
+        job = text.split("\n  gen-client:\n", 1)[1].split("\n  openapi-breaking:\n", 1)[0]
+        self.assertIn("--frozen-lockfile", job)
+        self.assertIn("pnpm --filter @platform/api-client test", job)
+        self.assertIn("pnpm --filter @platform/api-mocks test", job)
+        self.assertIn("pnpm --filter @platform/api-client run generate", job)
+        self.assertIn("pnpm --filter @platform/api-mocks run generate", job)
+        self.assertIn("git status --porcelain -- packages/api-client/generated packages/api-mocks/generated", job)
+        self.assertIn("python3 tools/ci/check_no_mock_service_worker.py", job)
+
+    def test_w1_s0_04_openapi_breaking_job_checks_out_the_parent_commit_and_runs_the_check_script(self):
+        text = read()
+        self.assertIn("openapi-breaking", job_names(text))
+        job = text.split("\n  openapi-breaking:\n", 1)[1].split("\n  brand-lint:\n", 1)[0]
+        self.assertIn("fetch-depth: 2", job)
+        self.assertIn("bash tools/ci/install_oasdiff.sh", job)
+        self.assertIn("--require-hashes -r tools/ci/requirements-ci.txt", job)
+        self.assertIn("bash tools/ci/check_openapi_breaking.sh", job)
+
+    def test_w1_s0_04_the_proof_job_installs_oasdiff_for_the_breaking_change_rows(self):
+        proof = read().split("\n  ci-proof:\n", 1)[1].split("\n  ci-gate:\n", 1)[0]
+        self.assertIn("bash tools/ci/install_oasdiff.sh", proof)
+        self.assertIn("OASDIFF_BIN", proof)
+
+    def test_w1_s0_04_makefile_gen_client_runs_both_generators_and_is_no_longer_the_failing_stub(self):
+        with open(os.path.join(HERE, "..", "..", "Makefile"), encoding="utf-8") as fh:
+            makefile = fh.read()
+        target = makefile.split("\ngen-client:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("pnpm --filter @platform/api-client run generate", target)
+        self.assertIn("pnpm --filter @platform/api-mocks run generate", target)
+        self.assertNotIn("exit 1", target)
+        self.assertNotIn("not implemented", target)
+
 
 if __name__ == "__main__":
     unittest.main()

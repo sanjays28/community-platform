@@ -67,7 +67,7 @@ b=$(snap backend config); for f in "$b"/backend/tests/test_*.py; do : >"$f"; don
 expect_exit "backend: pytest (no tests found, exit code 5)" 5 inside "$b/backend" "$VENV/python" -m pytest -q
 
 # 2. Web: workspace scripts, eslint, tsc, vitest, next build, on a fresh install in a copy of the workspace.
-w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages config)
+w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages config docs/04-specs/api)
 if inside "$w" pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile >"$TMP/web-install.log" 2>&1; then
   expect_pass "web good sample: workspace scripts" python3 tools/ci/check_workspace_scripts.py "$w"
   expect_pass "web good sample: typecheck every package" inside "$w" pnpm -r typecheck
@@ -133,6 +133,34 @@ else
 fi
 printf '%s  oasdiff_1.37.0_linux_amd64.tar.gz\n%s  oasdiff_1.37.0_linux_arm64.tar.gz\n%s  oasdiff_1.37.0_darwin_all.tar.gz\n' "$(printf '0%.0s' $(seq 64))" "$(printf '0%.0s' $(seq 64))" "$(printf '0%.0s' $(seq 64))" >"$TMP/wrong-oasdiff.sha256"
 expect_fail_with "oasdiff download: a wrong checksum is rejected" "FAILED|did NOT match" env OASDIFF_SHA_FILE="$TMP/wrong-oasdiff.sha256" bash tools/ci/install_oasdiff.sh "$TMP/oasdiff-wrong"
+
+# 3c. Generated client and mocks (W1-S0-04): the committed files must match a fresh build from the contract, a contract change
+#     without regeneration must be caught, and a mock service worker must never be able to ship.
+mkdir -p "$TMP/gen-client-good" "$TMP/gen-mocks-good" "$TMP/gen-client-stale" "$TMP/gen-mocks-stale"
+CONTRACT=$ROOT/docs/04-specs/api/openapi.yaml
+expect_pass "gen-client: build the client from the real contract" node packages/api-client/scripts/generate.ts --contract "$CONTRACT" --out "$TMP/gen-client-good"
+expect_pass "gen-client: committed client files match a fresh build" diff -rq "$TMP/gen-client-good" "$ROOT/packages/api-client/generated"
+expect_pass "gen-client: build the mock handlers from the real contract" node packages/api-mocks/scripts/generate.ts --contract "$CONTRACT" --out "$TMP/gen-mocks-good"
+expect_pass "gen-client: committed mock files match a fresh build" diff -rq "$TMP/gen-mocks-good" "$ROOT/packages/api-mocks/generated"
+python3 - "$CONTRACT" "$TMP/contract-changed.yaml" <<'PY'
+import sys, yaml
+loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+dumper = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
+doc = yaml.load(open(sys.argv[1], encoding="utf-8"), Loader=loader)
+doc["components"]["schemas"]["Me"]["properties"]["proof_added_field"] = {"type": "string", "nullable": True}
+doc["paths"]["/v1/proof/added"] = {"get": {**doc["paths"]["/v1/me"]["get"], "operationId": "get_proof_added"}}
+yaml.dump(doc, open(sys.argv[2], "w", encoding="utf-8"), Dumper=dumper, sort_keys=False, width=1000)
+PY
+node packages/api-client/scripts/generate.ts --contract "$TMP/contract-changed.yaml" --out "$TMP/gen-client-stale" >/dev/null 2>&1
+node packages/api-mocks/scripts/generate.ts --contract "$TMP/contract-changed.yaml" --out "$TMP/gen-mocks-stale" >/dev/null 2>&1
+expect_fail_with "gen-client: a contract change without regeneration makes the client stale" "differ" diff -rq "$TMP/gen-client-stale" "$ROOT/packages/api-client/generated"
+expect_fail_with "gen-client: a contract change without regeneration makes the mocks stale" "differ" diff -rq "$TMP/gen-mocks-stale" "$ROOT/packages/api-mocks/generated"
+expect_pass "mock service worker guard: the real repository is clean" python3 tools/ci/check_no_mock_service_worker.py "$ROOT"
+mkdir -p "$TMP/msw-public/web/public" "$TMP/msw-init/web"
+printf '/* mock */\n' >"$TMP/msw-public/web/public/mockServiceWorker.js"
+printf '{"name":"web","msw":{"workerDirectory":["public"]}}\n' >"$TMP/msw-init/web/package.json"
+expect_fail_with "mock service worker guard: mockServiceWorker.js in a public folder" "public folder" python3 tools/ci/check_no_mock_service_worker.py "$TMP/msw-public"
+expect_fail_with "mock service worker guard: msw init registration in package.json" "workerDirectory" python3 tools/ci/check_no_mock_service_worker.py "$TMP/msw-init"
 
 # 4. Brand lint: the product name (read from the config at run time, never written in the repo) and a raw colour.
 NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['product']['name'])" "$BRAND_CONFIG/platform/brand.json")

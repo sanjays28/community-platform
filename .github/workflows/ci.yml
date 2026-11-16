@@ -1,6 +1,6 @@
 name: ci
 
-# Main CI (W1-S0-02): backend, web, API contract, config validation, token build, brand lint, licences, secret scan, a proof job, and one gate job.
+# Main CI (W1-S0-02): backend, web, API contract, config validation, token build, generated client and mocks, breaking-change check, brand lint, licences, secret scan, a proof job, and one gate job.
 # ci-gate is the check to require on this workflow. docs.yml and security.yml are separate workflows with their own checks.
 # CI tools are installed only here, from hashed or locked files with releases at least 7 days old (see tools/ci/README.md).
 on:
@@ -164,6 +164,68 @@ jobs:
           cat "$RUNNER_TEMP/generated-changes.txt"
           test ! -s "$RUNNER_TEMP/generated-changes.txt"
 
+  gen-client:
+    name: gen-client
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the locked JavaScript workspace
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: API client tests (generator, client, problem details, operation table)
+        run: pnpm --filter @platform/api-client test
+      - name: API mock tests (handlers, example builder, problem helpers)
+        run: pnpm --filter @platform/api-mocks test
+      - name: Regenerate the typed client from the contract
+        run: pnpm --filter @platform/api-client run generate
+      - name: Regenerate the mock handlers from the contract
+        run: pnpm --filter @platform/api-mocks run generate
+      - name: The committed generated files are up to date (any difference fails)
+        run: |
+          git status --porcelain -- packages/api-client/generated packages/api-mocks/generated > "$RUNNER_TEMP/generated-changes.txt"
+          cat "$RUNNER_TEMP/generated-changes.txt"
+          test ! -s "$RUNNER_TEMP/generated-changes.txt"
+      - name: No mock service worker can ship
+        run: python3 tools/ci/check_no_mock_service_worker.py
+
+  openapi-breaking:
+    name: openapi-breaking
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository with the parent commit (the base of the comparison)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install the pinned CI Python tools (pyyaml, pip-licenses, jsonschema)
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes -r tools/ci/requirements-ci.txt
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+      - name: Download oasdiff and verify its pinned checksum
+        run: |
+          bash tools/ci/install_oasdiff.sh "$RUNNER_TEMP/oasdiff"
+          echo "$RUNNER_TEMP/oasdiff" >> "$GITHUB_PATH"
+      - name: No breaking change in the API contract (v1 is additive only)
+        run: bash tools/ci/check_openapi_breaking.sh
+
   brand-lint:
     name: brand-lint
     runs-on: ubuntu-24.04
@@ -270,11 +332,14 @@ jobs:
         run: pnpm install --dir tools/ci/redocly --frozen-lockfile --ignore-workspace --ignore-scripts --ignore-pnpmfile
       - name: Download gitleaks and verify its pinned checksum
         run: bash tools/ci/install_gitleaks.sh "$RUNNER_TEMP/gitleaks"
+      - name: Download oasdiff and verify its pinned checksum
+        run: bash tools/ci/install_oasdiff.sh "$RUNNER_TEMP/oasdiff"
       - name: Unit tests of the CI helper scripts
         run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
       - name: Show that every main CI check fails on its deliberately bad sample
         env:
           GITLEAKS_BIN: ${{ runner.temp }}/gitleaks/gitleaks
+          OASDIFF_BIN: ${{ runner.temp }}/oasdiff/oasdiff
         run: bash tools/ci-proof/run-ci.sh
 
   ci-gate:
@@ -282,7 +347,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [backend, web, openapi, config-check, tokens, brand-lint, licences, gitleaks, ci-proof]
+    needs: [backend, web, openapi, config-check, tokens, gen-client, openapi-breaking, brand-lint, licences, gitleaks, ci-proof]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

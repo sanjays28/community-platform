@@ -43,6 +43,24 @@ class WorkspaceScriptTests(unittest.TestCase):
         self.assertEqual(cw.check(root), [])
 
 
+    def test_w1_s0_04_generated_client_and_mock_packages_need_generate_and_test_scripts(self):
+        for name, folder in (("@platform/api-client", "api-client"), ("@platform/api-mocks", "api-mocks")):
+            root = make_workspace(GOOD_WEB, {"typecheck": "tsc"})
+            os.makedirs(os.path.join(root, "packages", folder))
+            with open(os.path.join(root, "packages", folder, "package.json"), "w") as fh:
+                json.dump({"name": name, "scripts": {"typecheck": "tsc"}}, fh)
+            problems = cw.check(root)
+            self.assertTrue(any(name in p and "generate" in p for p in problems), name)
+            self.assertTrue(any(name in p and "test" in p for p in problems), name)
+
+    def test_w1_s0_04_generated_client_and_mock_packages_with_all_scripts_pass(self):
+        root = make_workspace(GOOD_WEB, {"typecheck": "tsc"})
+        for name, folder in (("@platform/api-client", "api-client"), ("@platform/api-mocks", "api-mocks")):
+            os.makedirs(os.path.join(root, "packages", folder))
+            with open(os.path.join(root, "packages", folder, "package.json"), "w") as fh:
+                json.dump({"name": name, "scripts": {"typecheck": "x", "generate": "x", "test": "x"}}, fh)
+        self.assertEqual(cw.check(root), [])
+
     def test_w1_s0_02_complete_workspace_passes(self):
         self.assertEqual(cw.check(make_workspace(GOOD_WEB, {"typecheck": "tsc"})), [])
 
