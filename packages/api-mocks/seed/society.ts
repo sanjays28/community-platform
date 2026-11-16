@@ -34,6 +34,8 @@ export interface Shape {
   bhk?: number;
   /** Carpet areas in whole square feet by bedroom count (demo values, not a business rule). */
   carpet: Readonly<Record<number, readonly number[]>>;
+  /** The demo billing policy (demo values, not a business rule): maintenance per sq ft of carpet area or flat, plus an optional flat sinking fund, in paise. */
+  policy: { basis: "area" | "flat"; rate: number; sinking: number };
 }
 
 const towers = (names: string, floors: number, perFloor: number, firstFloor = 1): BlockShape[] =>
@@ -47,6 +49,8 @@ export const SUNRISE: Shape = {
   blocks: towers("ABCD", 10, 5),
   twoBhkPercent: 60,
   carpet: { 2: [1000, 1050, 1100, 1150], 3: [1350, 1400, 1450, 1500, 1550] },
+  // The demo policy of the spec's own worked examples: Rs 3.00 per sq ft plus a Rs 500 sinking fund per flat.
+  policy: { basis: "area", rate: 300, sinking: 50000 },
 };
 
 export const SMALL_RWA: Shape = {
@@ -57,6 +61,8 @@ export const SMALL_RWA: Shape = {
   blocks: towers("AB", 6, 5, 0),
   twoBhkPercent: 100,
   carpet: { 2: [900, 950, 1000, 1050] },
+  // The spec says "flat rate billing" without an amount: Rs 1,500 per flat is a demo value.
+  policy: { basis: "flat", rate: 150000, sinking: 0 },
 };
 
 export const LARGE_BLOCKS: Shape = {
@@ -68,6 +74,8 @@ export const LARGE_BLOCKS: Shape = {
   twoBhkPercent: 0,
   bhk: 1,
   carpet: { 1: [450, 475, 500, 525, 550] },
+  // The spec says "low maintenance amount" without a number: Rs 400 per flat is a demo value.
+  policy: { basis: "flat", rate: 40000, sinking: 0 },
 };
 
 export interface BuiltSociety {

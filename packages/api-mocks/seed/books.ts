@@ -330,13 +330,13 @@ export class Books {
     if (balances.bank > 0) lines.push({ account: "1101", debit: balances.bank, credit: 0 });
     if (balances.cash > 0) lines.push({ account: "1150", debit: balances.cash, credit: 0 });
     lines.push({ account: "3901", debit: 0, credit: total });
-    this.#post({ day, hour: 9, rule: "P-20", sourceType: "opening", sourceId: "opening-balances", memo: "Opening balances: bank and cash", postedBy: maker, lines });
-    this.#post({ day, hour: 9, rule: "P-20", sourceType: "opening", sourceId: "opening-balances", memo: `Opening balances confirmed by ${maker} and ${checker}`, postedBy: checker, lines: [{ account: "3901", debit: total, credit: 0 }, { account: "3101", debit: 0, credit: total, fundId: "general" }] });
+    this.#post({ day, hour: 9, rule: "P-20", sourceType: "opening", sourceId: uuid("opening-batch", 0, this.#namespace), memo: "Opening balances: bank and cash", postedBy: maker, lines });
+    this.#post({ day, hour: 9, rule: "P-20", sourceType: "opening", sourceId: uuid("opening-batch", 0, this.#namespace), memo: `Opening balances confirmed by ${maker} and ${checker}`, postedBy: checker, lines: [{ account: "3901", debit: total, credit: 0 }, { account: "3101", debit: 0, credit: total, fundId: "general" }] });
   }
 
   /** P-17: cash deposited into the bank. */
   cashDeposit(day: Day, amount: number, postedBy: string): Entry {
-    return this.#post({ day, hour: 14, rule: "P-17", sourceType: "payment", sourceId: `cash-deposit-${day}`, memo: "Cash deposited into the bank", postedBy, lines: [{ account: "1101", debit: amount, credit: 0 }, { account: "1150", debit: 0, credit: amount }] });
+    return this.#post({ day, hour: 14, rule: "P-17", sourceType: "payment", sourceId: uuid("cash-deposit", day, this.#namespace), memo: "Cash deposited into the bank", postedBy, lines: [{ account: "1101", debit: amount, credit: 0 }, { account: "1150", debit: 0, credit: amount }] });
   }
 
   /** P-30: a vendor bill approved. `tds` is deducted from the amount payable. */
