@@ -3,8 +3,22 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "description": "The only way web and mobile call the API: typed client generated from docs/04-specs/api/openapi.yaml (ADR-0003).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "generate": "node scripts/generate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "openapi-typescript": "7.13.0",
+    "vitest": "^5.1.0",
+    "yaml": "2.9.1"
   }
 }

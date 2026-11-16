@@ -35,9 +35,11 @@ check-config:
 	python3 scripts/config/validate_config.py config
 	python3 scripts/config/brand_lint.py config backend web mobile packages
 
-# Stubs: they fail on purpose so nobody mistakes them for success.
+# Regenerates the typed API client and the MSW mock handlers from docs/04-specs/api/openapi.yaml (ADR-0003). Commit the result.
 gen-client:
-	@echo "gen-client: not implemented until W1-S0-04" >&2; exit 1
+	pnpm --filter @platform/api-client run generate
+	pnpm --filter @platform/api-mocks run generate
 
+# Stub: it fails on purpose so nobody mistakes it for success.
 seed-demo:
 	@echo "seed-demo: not implemented until W1-S0-05" >&2; exit 1

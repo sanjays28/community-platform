@@ -3,8 +3,25 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "description": "MSW mock handlers generated from the API contract (ADR-0003). Test and demo only: never shipped.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
+  },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "generate": "node scripts/generate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/api-client": "workspace:*",
+    "msw": "3.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "vitest": "^5.1.0",
+    "yaml": "2.9.1"
   }
 }

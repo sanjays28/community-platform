@@ -4,7 +4,7 @@
 # Temporary folders come from mktemp and are left for the runner to discard (nothing is deleted here).
 # Fake secrets are built at run time and never committed.
 # Needs on PATH: python3 with pyyaml and pip-licenses (the hashed CI tool venv), uv, pnpm, node, git, tar.
-# Needs: backend/.venv (uv sync --locked), node_modules (pnpm install --frozen-lockfile), tools/ci/redocly/node_modules,
+# Needs: oasdiff (tools/ci/install_oasdiff.sh; set OASDIFF_BIN if it is not on PATH), backend/.venv (uv sync --locked), node_modules (pnpm install --frozen-lockfile), tools/ci/redocly/node_modules,
 #        and the gitleaks binary at $GITLEAKS_BIN (default: gitleaks on PATH). Network is needed for the web install.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -67,7 +67,7 @@ b=$(snap backend config); for f in "$b"/backend/tests/test_*.py; do : >"$f"; don
 expect_exit "backend: pytest (no tests found, exit code 5)" 5 inside "$b/backend" "$VENV/python" -m pytest -q
 
 # 2. Web: workspace scripts, eslint, tsc, vitest, next build, on a fresh install in a copy of the workspace.
-w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages config)
+w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages config docs/04-specs/api)
 if inside "$w" pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile >"$TMP/web-install.log" 2>&1; then
   expect_pass "web good sample: workspace scripts" python3 tools/ci/check_workspace_scripts.py "$w"
   expect_pass "web good sample: typecheck every package" inside "$w" pnpm -r typecheck
@@ -111,6 +111,56 @@ printf 'x: 1\n' >"$o/docs/04-specs/api/.redocly.lint-ignore.yaml"
 expect_fail_with "openapi: a Redocly ignore file is refused" "Redocly ignore file" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
 printf 'openapi: 3.0.3\ninfo:\n  title: proof\n  version: "1"\npaths: {}\n' >"$TMP/bad-api.yaml"
 expect_fail_with "redocly: a contract with problems" "Redocly reported" bash -c "set -o pipefail; '$REDOCLY' lint '$TMP/bad-api.yaml' --config '$ROOT/docs/04-specs/api/redocly.yaml' --format=json | python3 '$ROOT/tools/ci/check_redocly_zero.py'"
+
+# 3b. Breaking-change check (W1-S0-04): one row per sample built from a temporary copy of the real contract. v1 is additive
+#     only. Pass cases must pass; every kind of removal must fail with the expected reason. The five "*-with-deprecation"
+#     removals are caught by check_deprecated_removals.py, because oasdiff never reports them (a past sunset is "sanctioned").
+BREAK=$TMP/breaking; mkdir -p "$BREAK"
+if python3 tools/ci/make_breaking_samples.py "$BREAK" >"$TMP/breaking-samples.log" 2>&1; then
+  while IFS=$'\t' read -r name kind id basef headf; do
+    if [ "$kind" = pass ]; then
+      expect_pass "breaking: $name" bash tools/ci/check_openapi_breaking.sh "$BREAK/$basef" "$BREAK/$headf"
+    else
+      case "$id" in
+        *-with-deprecation) pattern="deprecated in the base contract and missing from the head contract" ;;
+        *) pattern="\\[$id\\]" ;;
+      esac
+      expect_fail_with "breaking: $name ($id)" "$pattern" bash tools/ci/check_openapi_breaking.sh "$BREAK/$basef" "$BREAK/$headf"
+    fi
+  done <"$BREAK/samples.tsv"
+else
+  report "breaking-change samples (built from the real contract)" setup "SETUP FAILED (see $TMP/breaking-samples.log)"
+fi
+printf '%s  oasdiff_1.37.0_linux_amd64.tar.gz\n%s  oasdiff_1.37.0_linux_arm64.tar.gz\n%s  oasdiff_1.37.0_darwin_all.tar.gz\n' "$(printf '0%.0s' $(seq 64))" "$(printf '0%.0s' $(seq 64))" "$(printf '0%.0s' $(seq 64))" >"$TMP/wrong-oasdiff.sha256"
+expect_fail_with "oasdiff download: a wrong checksum is rejected" "FAILED|did NOT match" env OASDIFF_SHA_FILE="$TMP/wrong-oasdiff.sha256" bash tools/ci/install_oasdiff.sh "$TMP/oasdiff-wrong"
+
+# 3c. Generated client and mocks (W1-S0-04): the committed files must match a fresh build from the contract, a contract change
+#     without regeneration must be caught, and a mock service worker must never be able to ship.
+mkdir -p "$TMP/gen-client-good" "$TMP/gen-mocks-good" "$TMP/gen-client-stale" "$TMP/gen-mocks-stale"
+CONTRACT=$ROOT/docs/04-specs/api/openapi.yaml
+expect_pass "gen-client: build the client from the real contract" node packages/api-client/scripts/generate.ts --contract "$CONTRACT" --out "$TMP/gen-client-good"
+expect_pass "gen-client: committed client files match a fresh build" diff -rq "$TMP/gen-client-good" "$ROOT/packages/api-client/generated"
+expect_pass "gen-client: build the mock handlers from the real contract" node packages/api-mocks/scripts/generate.ts --contract "$CONTRACT" --out "$TMP/gen-mocks-good"
+expect_pass "gen-client: committed mock files match a fresh build" diff -rq "$TMP/gen-mocks-good" "$ROOT/packages/api-mocks/generated"
+python3 - "$CONTRACT" "$TMP/contract-changed.yaml" <<'PY'
+import sys, yaml
+loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+dumper = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
+doc = yaml.load(open(sys.argv[1], encoding="utf-8"), Loader=loader)
+doc["components"]["schemas"]["Me"]["properties"]["proof_added_field"] = {"type": "string", "nullable": True}
+doc["paths"]["/v1/proof/added"] = {"get": {**doc["paths"]["/v1/me"]["get"], "operationId": "get_proof_added"}}
+yaml.dump(doc, open(sys.argv[2], "w", encoding="utf-8"), Dumper=dumper, sort_keys=False, width=1000)
+PY
+node packages/api-client/scripts/generate.ts --contract "$TMP/contract-changed.yaml" --out "$TMP/gen-client-stale" >/dev/null 2>&1
+node packages/api-mocks/scripts/generate.ts --contract "$TMP/contract-changed.yaml" --out "$TMP/gen-mocks-stale" >/dev/null 2>&1
+expect_fail_with "gen-client: a contract change without regeneration makes the client stale" "differ" diff -rq "$TMP/gen-client-stale" "$ROOT/packages/api-client/generated"
+expect_fail_with "gen-client: a contract change without regeneration makes the mocks stale" "differ" diff -rq "$TMP/gen-mocks-stale" "$ROOT/packages/api-mocks/generated"
+expect_pass "mock service worker guard: the real repository is clean" python3 tools/ci/check_no_mock_service_worker.py "$ROOT"
+mkdir -p "$TMP/msw-public/web/public" "$TMP/msw-init/web"
+printf '/* mock */\n' >"$TMP/msw-public/web/public/mockServiceWorker.js"
+printf '{"name":"web","msw":{"workerDirectory":["public"]}}\n' >"$TMP/msw-init/web/package.json"
+expect_fail_with "mock service worker guard: mockServiceWorker.js in a public folder" "public folder" python3 tools/ci/check_no_mock_service_worker.py "$TMP/msw-public"
+expect_fail_with "mock service worker guard: msw init registration in package.json" "workerDirectory" python3 tools/ci/check_no_mock_service_worker.py "$TMP/msw-init"
 
 # 4. Brand lint: the product name (read from the config at run time, never written in the repo) and a raw colour.
 NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['product']['name'])" "$BRAND_CONFIG/platform/brand.json")
