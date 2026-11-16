@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Plans",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "trial_days": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "grace_days": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "plans": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "plt",
+                "res",
+                "gate",
+                "fin",
+                "com",
+                "hlp",
+                "fac",
+                "stf",
+                "gov",
+                "iot",
+                "mkt",
+                "anl",
+                "bld"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "price_per_unit_paise": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "minimum_paise": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "public": {
+            "type": "boolean"
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "modules",
+          "price_per_unit_paise",
+          "minimum_paise",
+          "public",
+          "limits"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "trial_days",
+    "grace_days",
+    "plans"
+  ],
+  "additionalProperties": false
+}

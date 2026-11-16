@@ -1,6 +1,6 @@
 name: ci
 
-# Main CI (W1-S0-02): backend, web, API contract, brand lint, licences, secret scan, a proof job, and one gate job.
+# Main CI (W1-S0-02): backend, web, API contract, config validation, token build, brand lint, licences, secret scan, a proof job, and one gate job.
 # ci-gate is the check to require on this workflow. docs.yml and security.yml are separate workflows with their own checks.
 # CI tools are installed only here, from hashed or locked files with releases at least 7 days old (see tools/ci/README.md).
 on:
@@ -113,6 +113,57 @@ jobs:
         shell: bash
         run: tools/ci/redocly/node_modules/.bin/redocly lint docs/04-specs/api/openapi.yaml --config docs/04-specs/api/redocly.yaml --format=json | python3 tools/ci/check_redocly_zero.py
 
+  config-check:
+    name: config-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install the pinned CI Python tools (pyyaml, pip-licenses, jsonschema)
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes -r tools/ci/requirements-ci.txt
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+      - name: Validate config/ (schemas, cross-file rules, contrast, partners, assets)
+        run: python3 scripts/config/validate_config.py config
+
+  tokens:
+    name: tokens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the locked JavaScript workspace
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: Config package tests (loader, validation, token build)
+        run: pnpm --filter @platform/config test
+      - name: Rebuild tokens and types from config/
+        run: pnpm --filter @platform/config run tokens
+      - name: The committed generated files are up to date (any difference fails)
+        run: |
+          git status --porcelain -- packages/config/generated > "$RUNNER_TEMP/generated-changes.txt"
+          cat "$RUNNER_TEMP/generated-changes.txt"
+          test ! -s "$RUNNER_TEMP/generated-changes.txt"
+
   brand-lint:
     name: brand-lint
     runs-on: ubuntu-24.04
@@ -124,8 +175,8 @@ jobs:
           persist-credentials: false
       - name: The folders brand lint reads exist
         run: test -d backend && test -d web && test -d packages
-      - name: Brand lint (no product name, no raw colour in code; config read from the starter copy until W1-S0-06)
-        run: python3 docs/04-specs/config/starter/scripts/config/brand_lint.py docs/04-specs/config/starter/config backend web mobile packages
+      - name: Brand lint (no product name, no raw colour in code; config read from config/)
+        run: python3 scripts/config/brand_lint.py config backend web mobile packages
 
   licences:
     name: licences
@@ -231,7 +282,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [backend, web, openapi, brand-lint, licences, gitleaks, ci-proof]
+    needs: [backend, web, openapi, config-check, tokens, brand-lint, licences, gitleaks, ci-proof]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,0 +1,20 @@
+{
+  "$comment": "Level 3 white label (wave 2 or 3). Holds only what differs from config/platform/brand.json.",
+  "partner": {
+    "slug": "_example",
+    "hosts": [
+      "homes.partner.example"
+    ],
+    "status": "inactive"
+  },
+  "product": {
+    "name": "Partner Homes",
+    "short_name": "Partner Homes"
+  },
+  "support": {
+    "email": "help@partner.example"
+  },
+  "assets": {
+    "logo": "partners/_example/logo.svg"
+  }
+}

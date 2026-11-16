@@ -2,6 +2,9 @@
   "plt": {
     "home": {
       "placeholderStatus": "The web app is running."
+    },
+    "signIn": {
+      "title": "Sign in to {brand}"
     }
   }
 }

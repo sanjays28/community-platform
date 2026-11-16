@@ -26,6 +26,23 @@ GOOD_WEB = {"lint": "x", "typecheck": "x", "test": "x", "build": "x"}
 
 
 class WorkspaceScriptTests(unittest.TestCase):
+    def test_w1_s0_06_config_package_without_test_or_tokens_script_fails(self):
+        root = make_workspace(GOOD_WEB, {"typecheck": "tsc"})
+        os.makedirs(os.path.join(root, "packages", "config"))
+        with open(os.path.join(root, "packages", "config", "package.json"), "w") as fh:
+            json.dump({"name": "@platform/config", "scripts": {"typecheck": "tsc"}}, fh)
+        problems = cw.check(root)
+        self.assertTrue(any("@platform/config" in p and "test" in p for p in problems))
+        self.assertTrue(any("@platform/config" in p and "tokens" in p for p in problems))
+
+    def test_w1_s0_06_config_package_with_all_scripts_passes(self):
+        root = make_workspace(GOOD_WEB, {"typecheck": "tsc"})
+        os.makedirs(os.path.join(root, "packages", "config"))
+        with open(os.path.join(root, "packages", "config", "package.json"), "w") as fh:
+            json.dump({"name": "@platform/config", "scripts": {"typecheck": "x", "test": "x", "tokens": "x"}}, fh)
+        self.assertEqual(cw.check(root), [])
+
+
     def test_w1_s0_02_complete_workspace_passes(self):
         self.assertEqual(cw.check(make_workspace(GOOD_WEB, {"typecheck": "tsc"})), [])
 

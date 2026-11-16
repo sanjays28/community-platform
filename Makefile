@@ -3,11 +3,12 @@
 APP_API_PORT ?= 8000
 APP_WEB_PORT ?= 3000
 
-.PHONY: setup dev test lint gen-client seed-demo
+.PHONY: setup dev test lint tokens check-config gen-client seed-demo
 
 setup:
 	cd backend && uv sync
 	pnpm install
+	$(MAKE) tokens
 
 # Starts the API and the web app; Ctrl-C stops both. Docker is not needed.
 dev:
@@ -24,6 +25,15 @@ lint:
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy app tests
 	pnpm -r --if-present lint
 	pnpm -r --if-present typecheck
+
+# Rebuilds the design tokens and config types from config/ (ADR-0005). Commit the result.
+tokens:
+	pnpm --filter @platform/config run tokens
+
+# Validates config/ the way CI does. Needs the CI tool environment (jsonschema): see tools/ci/README.md.
+check-config:
+	python3 scripts/config/validate_config.py config
+	python3 scripts/config/brand_lint.py config backend web mobile packages
 
 # Stubs: they fail on purpose so nobody mistakes them for success.
 gen-client:

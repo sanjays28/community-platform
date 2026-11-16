@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Locales",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "default": {
+      "enum": [
+        "en",
+        "kn",
+        "hi",
+        "ta",
+        "te",
+        "ml",
+        "mr",
+        "bn"
+      ]
+    },
+    "enabled": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "en",
+          "kn",
+          "hi",
+          "ta",
+          "te",
+          "ml",
+          "mr",
+          "bn"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "available": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "en",
+          "kn",
+          "hi",
+          "ta",
+          "te",
+          "ml",
+          "mr",
+          "bn"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "currency": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "const": "INR"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "grouping": {
+          "enum": [
+            "indian"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "symbol",
+        "grouping"
+      ],
+      "additionalProperties": false
+    },
+    "timezone": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "default",
+    "enabled",
+    "available",
+    "currency",
+    "timezone"
+  ],
+  "additionalProperties": false
+}

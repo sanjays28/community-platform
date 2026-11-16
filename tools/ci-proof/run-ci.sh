@@ -13,8 +13,8 @@ TMP=$(mktemp -d)
 GITLEAKS=${GITLEAKS_BIN:-gitleaks}
 REDOCLY=$ROOT/tools/ci/redocly/node_modules/.bin/redocly
 VENV=$ROOT/backend/.venv/bin
-BRAND_LINT=$ROOT/docs/04-specs/config/starter/scripts/config/brand_lint.py
-BRAND_CONFIG=$ROOT/docs/04-specs/config/starter/config
+BRAND_LINT=$ROOT/scripts/config/brand_lint.py
+BRAND_CONFIG=$ROOT/config
 failures=0
 printf '%-58s %-9s %s\n' "CHECK" "EXPECTED" "RESULT"
 printf '%-58s %-9s %s\n' "-----" "--------" "------"
@@ -46,27 +46,28 @@ snap() { # paths... -> prints a fresh directory holding a copy of those tracked 
   printf '%s\n' "$d"
 }
 
-# 1. Backend: ruff, ruff format, mypy, pytest. Each bad sample is a new file in a fresh copy of backend/.
-b=$(snap backend)
+# 1. Backend: ruff, ruff format, mypy, pytest. Each bad sample is a new file in a fresh copy of backend/ (with config/, which the
+#    backend and the web workspace read at start-up since W1-S0-06; real CI checks out the whole repository).
+b=$(snap backend config)
 expect_pass "backend good sample: ruff check" inside "$b/backend" "$VENV/ruff" check .
 expect_pass "backend good sample: ruff format --check" inside "$b/backend" "$VENV/ruff" format --check .
 expect_pass "backend good sample: mypy" inside "$b/backend" "$VENV/mypy" app tests
 expect_pass "backend good sample: pytest" inside "$b/backend" "$VENV/python" -m pytest -q
-b=$(snap backend); printf 'import os\n' >"$b/backend/app/ci_proof_unused.py"
+b=$(snap backend config); printf 'import os\n' >"$b/backend/app/ci_proof_unused.py"
 expect_fail_with "backend: ruff check (unused import)" "F401" inside "$b/backend" "$VENV/ruff" check .
-b=$(snap backend); printf 'x=1\n' >"$b/backend/app/ci_proof_format.py"
+b=$(snap backend config); printf 'x=1\n' >"$b/backend/app/ci_proof_format.py"
 expect_fail_with "backend: ruff format --check (badly formatted)" "would be reformatted" inside "$b/backend" "$VENV/ruff" format --check .
-b=$(snap backend)
+b=$(snap backend config)
 expect_pass "backend proof runs against its own copy, not the real tree" inside "$b/backend" "$VENV/python" -c "import app, os, sys; sys.exit(0 if os.path.realpath(app.__file__).startswith(os.path.realpath(sys.argv[1])) else 1)" "$b/backend"
-b=$(snap backend); printf 'value: int = "text"\n' >"$b/backend/app/ci_proof_types.py"
+b=$(snap backend config); printf 'value: int = "text"\n' >"$b/backend/app/ci_proof_types.py"
 expect_fail_with "backend: mypy (type error)" "Found [0-9]+ error" inside "$b/backend" "$VENV/mypy" app tests
-b=$(snap backend); printf 'def test_w1_s0_02_fails_on_purpose():\n    assert False\n' >"$b/backend/tests/test_ci_proof_fail.py"
+b=$(snap backend config); printf 'def test_w1_s0_02_fails_on_purpose():\n    assert False\n' >"$b/backend/tests/test_ci_proof_fail.py"
 expect_fail_with "backend: pytest (failing test)" "failed" inside "$b/backend" "$VENV/python" -m pytest -q
-b=$(snap backend); for f in "$b"/backend/tests/test_*.py; do : >"$f"; done
+b=$(snap backend config); for f in "$b"/backend/tests/test_*.py; do : >"$f"; done
 expect_exit "backend: pytest (no tests found, exit code 5)" 5 inside "$b/backend" "$VENV/python" -m pytest -q
 
 # 2. Web: workspace scripts, eslint, tsc, vitest, next build, on a fresh install in a copy of the workspace.
-w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages)
+w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages config)
 if inside "$w" pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile >"$TMP/web-install.log" 2>&1; then
   expect_pass "web good sample: workspace scripts" python3 tools/ci/check_workspace_scripts.py "$w"
   expect_pass "web good sample: typecheck every package" inside "$w" pnpm -r typecheck
@@ -120,6 +121,62 @@ printf 'a { color: #ff0000; }\n' >"$TMP/brand-colour/web/x.css"
 expect_pass "brand lint good sample" inside "$TMP/brand-good" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
 expect_fail_with "brand lint: product name in code" "brand name in code" inside "$TMP/brand-name" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
 expect_fail_with "brand lint: raw colour in code" "raw colour value" inside "$TMP/brand-colour" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+
+# 4b. Brand lint tightening (W1-S0-06): only the token build output folder is skipped, by exact path. A folder that is merely
+#     named "generated" elsewhere is scanned, so a colour or the product name cannot hide there.
+mkdir -p "$TMP/brand-gen-other/web/generated" "$TMP/brand-gen-other/backend" "$TMP/brand-gen-other/packages" \
+  "$TMP/brand-gen-ok/packages/config/generated" "$TMP/brand-gen-ok/backend" "$TMP/brand-gen-ok/web"
+printf 'a { color: #ff0000; }\n' >"$TMP/brand-gen-other/web/generated/x.css"
+printf 'a { color: #ff0000; }\n' >"$TMP/brand-gen-ok/packages/config/generated/tokens.css"
+expect_fail_with "brand lint: colour in a non-token generated folder" "raw colour value" inside "$TMP/brand-gen-other" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_pass "brand lint: token build output folder is skipped by exact path" inside "$TMP/brand-gen-ok" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+for d in unreadable build dist coverage; do mkdir -p "$TMP/brand-$d/backend" "$TMP/brand-$d/web" "$TMP/brand-$d/packages"; done
+printf 'x = 1\n\377\376 not utf-8\n' >"$TMP/brand-unreadable/backend/bad.py"
+for d in build dist; do mkdir -p "$TMP/brand-$d/web/$d"; printf 'a { color: #ff0000; }\n' >"$TMP/brand-$d/web/$d/x.css"; done
+mkdir -p "$TMP/brand-coverage/packages/x/coverage"; printf 'a { color: #ff0000; }\n' >"$TMP/brand-coverage/packages/x/coverage/x.css"
+expect_fail_with "brand lint: a file that cannot be read is a violation" "cannot read file" inside "$TMP/brand-unreadable" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: a colour in a folder named build is found" "raw colour value" inside "$TMP/brand-build" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: a colour in a folder named dist is found" "raw colour value" inside "$TMP/brand-dist" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: a colour in a folder named coverage is found" "raw colour value" inside "$TMP/brand-coverage" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_pass "brand lint: the real tree is clean against the live config" inside "$ROOT" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web mobile packages
+
+# 4c. Config checks (W1-S0-06): config/ must validate, and the committed token files must match what config/ builds.
+expect_pass "config check: the real config/ validates" python3 "$ROOT/scripts/config/validate_config.py" "$ROOT/config"
+cp -R "$ROOT/config" "$TMP/config-bad"
+python3 - "$TMP/config-bad/platform/brand.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+data = json.load(open(path, encoding="utf-8"))
+del data["product"]["short_name"]
+json.dump(data, open(path, "w", encoding="utf-8"))
+PY
+expect_fail_with "config check: a required brand field is missing" "short_name.*required" python3 "$ROOT/scripts/config/validate_config.py" "$TMP/config-bad"
+mkdir -p "$TMP/tokens-good"
+expect_pass "tokens: build from the real config/" node "$ROOT/packages/config/scripts/build-tokens.ts" --config "$ROOT/config" --out "$TMP/tokens-good"
+expect_pass "tokens: committed generated files match a fresh build" diff -rq -x schema-types.ts "$TMP/tokens-good" "$ROOT/packages/config/generated"
+cp -R "$ROOT/config" "$TMP/config-stale"
+python3 - "$TMP/config-stale/platform/theme.json" <<'PY'
+import json, re, sys
+path = sys.argv[1]
+data = json.load(open(path, encoding="utf-8"))
+done = False
+def walk(node):
+    global done
+    items = node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ()
+    for key, value in items:
+        if done:
+            return
+        if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            node[key] = "#123456" if value.lower() != "#123456" else "#654321"
+            done = True
+            return
+        walk(value)
+walk(data)
+json.dump(data, open(path, "w", encoding="utf-8"))
+PY
+mkdir -p "$TMP/tokens-stale"
+node "$ROOT/packages/config/scripts/build-tokens.ts" --config "$TMP/config-stale" --out "$TMP/tokens-stale" >/dev/null 2>&1
+expect_fail_with "tokens: a changed theme colour makes the committed files stale" "differ" diff -rq -x schema-types.ts "$TMP/tokens-stale" "$ROOT/packages/config/generated"
 
 # 5. Licences: the allow list rejects what it should (the real trees are checked by the licences job).
 ALLOW=$ROOT/tools/ci/licences-allow.txt

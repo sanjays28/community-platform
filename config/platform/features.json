@@ -1,0 +1,460 @@
+{
+  "$schema": "../schema/features.schema.json",
+  "$comment": "Feature catalogue (ADR-0007). Core (platform, ledger, security, audit) is never in this list and never switchable.",
+  "features": [
+    {
+      "key": "res.module",
+      "module": "res",
+      "kind": "module",
+      "wave": "W1",
+      "default": true,
+      "description": "Residents, units, blocks and directory",
+      "requires": [],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "fin.module",
+      "module": "fin",
+      "kind": "module",
+      "wave": "W1",
+      "default": true,
+      "description": "Billing, collections, expenses and ledger",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "end_of_period",
+      "addon": null
+    },
+    {
+      "key": "com.module",
+      "module": "com",
+      "kind": "module",
+      "wave": "W1",
+      "default": true,
+      "description": "Notices, polls and community communication",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "hlp.module",
+      "module": "hlp",
+      "kind": "module",
+      "wave": "W1",
+      "default": true,
+      "description": "Helpdesk requests",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "gate.module",
+      "module": "gate",
+      "kind": "module",
+      "wave": "W2",
+      "default": false,
+      "description": "Visitor and gate management",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": {
+        "price_per_unit_paise": 300,
+        "trial_days": 30
+      }
+    },
+    {
+      "key": "fac.module",
+      "module": "fac",
+      "kind": "module",
+      "wave": "W2",
+      "default": false,
+      "description": "Amenity booking and facilities",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "stf.module",
+      "module": "stf",
+      "kind": "module",
+      "wave": "W2",
+      "default": false,
+      "description": "Staff and vendors",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "gov.module",
+      "module": "gov",
+      "kind": "module",
+      "wave": "W2",
+      "default": false,
+      "description": "Meetings, resolutions and documents",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "bld.module",
+      "module": "bld",
+      "kind": "module",
+      "wave": "W2",
+      "default": false,
+      "description": "Builder and construction projects (Construction Tracker, USP-06)",
+      "requires": [],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": {
+        "price_per_unit_paise": 500,
+        "trial_days": 30
+      }
+    },
+    {
+      "key": "iot.module",
+      "module": "iot",
+      "kind": "module",
+      "wave": "W3",
+      "default": false,
+      "description": "Smart infrastructure and meters",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "mkt.module",
+      "module": "mkt",
+      "kind": "module",
+      "wave": "W3",
+      "default": false,
+      "description": "Marketplace and services",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "anl.module",
+      "module": "anl",
+      "kind": "module",
+      "wave": "W3",
+      "default": false,
+      "description": "Analytics and benchmarks",
+      "requires": [
+        "fin.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "fin.direct_upi",
+      "module": "fin",
+      "kind": "capability",
+      "wave": "W1",
+      "default": true,
+      "description": "Direct UPI into the society's account (FIN-38)",
+      "requires": [
+        "fin.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "end_of_period",
+      "addon": null
+    },
+    {
+      "key": "fin.gateway",
+      "module": "fin",
+      "kind": "capability",
+      "wave": "W1",
+      "default": false,
+      "description": "Card and net banking through a payment gateway (FIN-07)",
+      "requires": [
+        "fin.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "end_of_period",
+      "addon": null
+    },
+    {
+      "key": "fin.late_fees",
+      "module": "fin",
+      "kind": "capability",
+      "wave": "W1",
+      "default": true,
+      "description": "Automatic late fee invoices",
+      "requires": [
+        "fin.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "end_of_period",
+      "addon": null
+    },
+    {
+      "key": "fin.open_books",
+      "module": "fin",
+      "kind": "capability",
+      "wave": "W1",
+      "default": true,
+      "description": "Read-only society accounts for residents (USP)",
+      "requires": [
+        "fin.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "fin.block_collection",
+      "module": "fin",
+      "kind": "capability",
+      "wave": "W1",
+      "default": false,
+      "description": "Collection coordination by block representatives: payment status of their blocks, approved reminders, follow-ups (FIN-40); turned on by two officers",
+      "requires": [
+        "fin.module",
+        "res.block_admin"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "fin.plot_billing",
+      "module": "fin",
+      "kind": "capability",
+      "wave": "W1",
+      "default": false,
+      "description": "Billing by plot area and built status for villa and plotted layouts",
+      "requires": [
+        "fin.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "end_of_period",
+      "addon": null
+    },
+    {
+      "key": "fin.collector_mode",
+      "module": "fin",
+      "kind": "capability",
+      "wave": "W2",
+      "default": false,
+      "description": "Door-to-door cash collection with instant receipts (FIN-37)",
+      "requires": [
+        "fin.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "end_of_period",
+      "addon": null
+    },
+    {
+      "key": "com.whatsapp",
+      "module": "com",
+      "kind": "capability",
+      "wave": "W1",
+      "default": true,
+      "description": "Notices and bills on WhatsApp",
+      "requires": [
+        "com.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "com.polls",
+      "module": "com",
+      "kind": "capability",
+      "wave": "W1",
+      "default": true,
+      "description": "Polls for residents",
+      "requires": [
+        "com.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "res.directory",
+      "module": "res",
+      "kind": "capability",
+      "wave": "W1",
+      "default": true,
+      "description": "Resident directory visible to members",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "res.block_admin",
+      "module": "res",
+      "kind": "capability",
+      "wave": "W1",
+      "default": false,
+      "description": "Block administration: block representatives with block-scoped access (PLT-24); needs at least one block",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "res.assisted_actions",
+      "module": "res",
+      "kind": "capability",
+      "wave": "W2",
+      "default": false,
+      "description": "Officers act for residents without smartphones (RES-17)",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "res.construction_approvals",
+      "module": "res",
+      "kind": "capability",
+      "wave": "W2",
+      "default": false,
+      "description": "House construction and renovation approvals for villa and plotted layouts (RES-19)",
+      "requires": [
+        "res.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": {
+        "price_per_unit_paise": 200,
+        "trial_days": 30
+      }
+    },
+    {
+      "key": "plt.sub_communities",
+      "module": "plt",
+      "kind": "capability",
+      "wave": "W2",
+      "default": false,
+      "description": "Phases or clusters with their own committee, budget and billing (PLT-22)",
+      "requires": [
+        "res.module",
+        "fin.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "hlp.sla",
+      "module": "hlp",
+      "kind": "capability",
+      "wave": "W1",
+      "default": true,
+      "description": "Service levels and escalation on requests",
+      "requires": [
+        "hlp.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "hlp.location_tagging",
+      "module": "hlp",
+      "kind": "capability",
+      "wave": "W2",
+      "default": false,
+      "description": "Requests tagged to a map location (streetlights, roads, drains) for layouts",
+      "requires": [
+        "hlp.module"
+      ],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "fac.water_management",
+      "module": "fac",
+      "kind": "capability",
+      "wave": "W2",
+      "default": false,
+      "description": "Borewell and tanker schedules and water meter billing",
+      "requires": [
+        "fac.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": {
+        "price_per_unit_paise": 200,
+        "trial_days": 30
+      }
+    },
+    {
+      "key": "gate.multi_gate",
+      "module": "gate",
+      "kind": "capability",
+      "wave": "W3",
+      "default": false,
+      "description": "Several gates and patrol checkpoints for large layouts",
+      "requires": [
+        "gate.module"
+      ],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "ui.dark_mode",
+      "module": "plt",
+      "kind": "rollout",
+      "wave": "W2",
+      "default": false,
+      "description": "Dark theme for web and apps",
+      "requires": [],
+      "self_service": true,
+      "off_behaviour": "immediate",
+      "addon": null
+    },
+    {
+      "key": "ui.native_resident_app",
+      "module": "plt",
+      "kind": "rollout",
+      "wave": "W2",
+      "default": false,
+      "description": "Prompt residents to install the native app",
+      "requires": [],
+      "self_service": false,
+      "off_behaviour": "immediate",
+      "addon": null
+    }
+  ]
+}

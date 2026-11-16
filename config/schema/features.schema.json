@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Feature catalogue",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "$comment": {
+      "type": "string"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z]+\\.[a-z0-9_]+$"
+          },
+          "module": {
+            "enum": [
+              "plt",
+              "res",
+              "gate",
+              "fin",
+              "com",
+              "hlp",
+              "fac",
+              "stf",
+              "gov",
+              "iot",
+              "mkt",
+              "anl",
+              "bld"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "module",
+              "capability",
+              "rollout"
+            ]
+          },
+          "wave": {
+            "enum": [
+              "W1",
+              "W2",
+              "W3",
+              "W4"
+            ]
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 5
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z]+\\.[a-z0-9_]+$"
+            },
+            "uniqueItems": true
+          },
+          "self_service": {
+            "type": "boolean"
+          },
+          "off_behaviour": {
+            "enum": [
+              "immediate",
+              "end_of_period"
+            ]
+          },
+          "addon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "price_per_unit_paise": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "trial_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 90
+                  }
+                },
+                "required": [
+                  "price_per_unit_paise",
+                  "trial_days"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "module",
+          "kind",
+          "wave",
+          "default",
+          "description",
+          "requires",
+          "self_service",
+          "off_behaviour",
+          "addon"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "features"
+  ],
+  "additionalProperties": false
+}

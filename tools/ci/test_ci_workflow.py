@@ -75,6 +75,27 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"(?m)^    timeout-minutes: \d+$", text)), len(jobs))
         self.assertEqual(len(re.findall(r"(?m)^    runs-on: ubuntu-24\.04$", text)), len(jobs))
 
+    def test_w1_s0_06_config_check_job_validates_config_with_the_hashed_tools(self):
+        text = read()
+        self.assertIn("config-check", job_names(text))
+        job = text.split("\n  config-check:\n", 1)[1].split("\n  tokens:\n", 1)[0]
+        self.assertIn("--require-hashes -r tools/ci/requirements-ci.txt", job)
+        self.assertIn("python3 scripts/config/validate_config.py config", job)
+
+    def test_w1_s0_06_tokens_job_runs_config_tests_and_fails_on_stale_generated_files(self):
+        text = read()
+        self.assertIn("tokens", job_names(text))
+        job = text.split("\n  tokens:\n", 1)[1].split("\n  brand-lint:\n", 1)[0]
+        self.assertIn("--frozen-lockfile", job)
+        self.assertIn("pnpm --filter @platform/config test", job)
+        self.assertIn("pnpm --filter @platform/config run tokens", job)
+        self.assertIn("git status --porcelain -- packages/config/generated", job)
+
+    def test_w1_s0_06_brand_lint_reads_the_live_config_not_the_starter_copy(self):
+        job = read().split("\n  brand-lint:\n", 1)[1].split("\n  licences:\n", 1)[0]
+        self.assertIn("python3 scripts/config/brand_lint.py config backend web mobile packages", job)
+        self.assertNotIn("docs/04-specs/config/starter", job)
+
 
 if __name__ == "__main__":
     unittest.main()

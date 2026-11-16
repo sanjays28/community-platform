@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Platform brand",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "product": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "short_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 90
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name",
+        "short_name",
+        "tagline",
+        "description"
+      ],
+      "additionalProperties": false
+    },
+    "former_names": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 2
+      },
+      "uniqueItems": true
+    },
+    "company": {
+      "type": "object",
+      "properties": {
+        "legal_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gstin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{2}[A-Z0-9]{13}$"
+        },
+        "registered_address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "website": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "legal_name",
+        "gstin",
+        "registered_address",
+        "website"
+      ],
+      "additionalProperties": false
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "whatsapp": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hours": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "email",
+        "phone",
+        "whatsapp",
+        "hours"
+      ],
+      "additionalProperties": false
+    },
+    "domains": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+        },
+        "api": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+        },
+        "docs": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+        },
+        "dev_app": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+        },
+        "dev_api": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+        },
+        "staging_app": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+        }
+      },
+      "required": [
+        "app",
+        "api",
+        "docs",
+        "dev_app",
+        "dev_api",
+        "staging_app"
+      ],
+      "additionalProperties": false
+    },
+    "messaging": {
+      "type": "object",
+      "properties": {
+        "email_from_name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "email_from_address": {
+          "type": "string",
+          "format": "email"
+        },
+        "sms_sender_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z]{6}$"
+        },
+        "whatsapp_display_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "email_from_name",
+        "email_from_address",
+        "sms_sender_id",
+        "whatsapp_display_name"
+      ],
+      "additionalProperties": false
+    },
+    "mobile": {
+      "type": "object",
+      "properties": {
+        "deep_link_scheme": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9+.-]*$"
+        },
+        "resident": {
+          "type": "object",
+          "properties": {
+            "app_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "android_package": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+            },
+            "ios_bundle_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[A-Za-z0-9.-]+$"
+            }
+          },
+          "required": [
+            "app_name",
+            "android_package",
+            "ios_bundle_id"
+          ],
+          "additionalProperties": false
+        },
+        "guard": {
+          "type": "object",
+          "properties": {
+            "app_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "android_package": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+            },
+            "ios_bundle_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[A-Za-z0-9.-]+$"
+            }
+          },
+          "required": [
+            "app_name",
+            "android_package",
+            "ios_bundle_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "deep_link_scheme",
+        "resident",
+        "guard"
+      ],
+      "additionalProperties": false
+    },
+    "legal": {
+      "type": "object",
+      "properties": {
+        "privacy_path": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "terms_path": {
+          "type": "string",
+          "pattern": "^/"
+        }
+      },
+      "required": [
+        "privacy_path",
+        "terms_path"
+      ],
+      "additionalProperties": false
+    },
+    "assets": {
+      "type": "object",
+      "properties": {
+        "logo": {
+          "type": "string"
+        },
+        "logo_mark": {
+          "type": "string"
+        },
+        "favicon": {
+          "type": "string"
+        },
+        "app_icon_source": {
+          "type": "string"
+        },
+        "email_header": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "logo",
+        "logo_mark",
+        "favicon",
+        "app_icon_source",
+        "email_header"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "product",
+    "former_names",
+    "company",
+    "support",
+    "domains",
+    "messaging",
+    "mobile",
+    "legal",
+    "assets"
+  ],
+  "additionalProperties": false
+}
