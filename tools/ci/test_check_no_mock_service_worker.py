@@ -68,8 +68,60 @@ class GuardTests(unittest.TestCase):
         self.assertIn("workerDirectory", output)
 
     def test_w1_s0_04_a_package_json_without_it_passes(self):
-        code, _ = run(tree({"web/package.json": json.dumps({"name": "web", "dependencies": {"msw": "3.0.4"}})}))
+        code, _ = run(tree({"web/package.json": json.dumps({"name": "web", "devDependencies": {"msw": "3.0.4"}})}))
         self.assertEqual(code, 0)
+
+    def test_w1_s0_04_a_package_json_that_cannot_be_parsed_fails_closed(self):
+        code, output = run(tree({"web/package.json": "{ not json"}))
+        self.assertEqual(code, 1)
+        self.assertIn("cannot read", output)
+
+    def test_w1_s0_04_a_package_json_with_a_byte_order_mark_is_still_checked(self):
+        manifest = "\ufeff" + json.dumps({"name": "web", "msw": {"workerDirectory": ["public"]}})
+        code, _ = run(tree({"web/package.json": manifest}))
+        self.assertEqual(code, 1)
+
+    def test_w1_s0_04_a_public_folder_is_matched_ignoring_case(self):
+        code, _ = run(tree({"web/Public/mockServiceWorker.js": "x"}))
+        self.assertEqual(code, 1)
+
+    def test_w1_s0_04_app_code_in_web_or_mobile_must_not_import_the_mocks_or_msw(self):
+        for rel, text in (
+            ("web/app/page.tsx", 'import { createHandlers } from "@platform/api-mocks";\n'),
+            ("web/app/layout.tsx", 'import { setupWorker } from "msw/browser";\n'),
+            ("web/lib/dev.ts", 'import { http } from "msw";\n'),
+            ("mobile/resident/App.tsx", 'const { createMockServer } = require("@platform/api-mocks/node");\n'),
+            ("web/app/boot.ts", "const worker = setupWorker(...handlers);\n"),
+            ("web/app/boot.js", 'navigator.serviceWorker.register("/sw.js");\n'),
+        ):
+            code, output = run(tree({rel: text}))
+            self.assertEqual(code, 1, rel)
+            self.assertIn(rel, output)
+
+    def test_w1_s0_04_test_files_may_use_the_mocks(self):
+        files = {
+            "web/app/api-proof.test.tsx": 'import { createMockServer } from "@platform/api-mocks/node";\n',
+            "web/app/__tests__/x.ts": 'import { http } from "msw";\n',
+            "web/test-support/server.ts": 'import { setupServer } from "msw/node";\n',
+            "mobile/guard/offline/sync.spec.ts": 'import { http } from "msw";\n',
+        }
+        code, output = run(tree(files))
+        self.assertEqual(code, 0, output)
+
+    def test_w1_s0_04_the_mock_packages_may_depend_on_each_other_outside_web_and_mobile(self):
+        code, _ = run(tree({"packages/api-mocks/src/handlers.ts": 'import { http } from "msw";\n'}))
+        self.assertEqual(code, 0)
+
+    def test_w1_s0_04_web_must_list_the_mocks_and_msw_only_as_dev_dependencies(self):
+        for field in ("dependencies", "optionalDependencies", "peerDependencies"):
+            for name in ("@platform/api-mocks", "msw"):
+                code, output = run(tree({"web/package.json": json.dumps({"name": "web", field: {name: "1"}})}))
+                self.assertEqual(code, 1, f"{field} {name}")
+                self.assertIn(name, output)
+        ok = json.dumps({"name": "web", "devDependencies": {"@platform/api-mocks": "workspace:*"}})
+        code, _ = run(tree({"web/package.json": ok}))
+        self.assertEqual(code, 0)
+
 
     def test_w1_s0_04_a_missing_root_fails_closed(self):
         code, output = run(os.path.join(tempfile.mkdtemp(), "nowhere"))
