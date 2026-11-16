@@ -108,11 +108,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("git status --porcelain -- packages/api-client/generated packages/api-mocks/generated", job)
         self.assertIn("python3 tools/ci/check_no_mock_service_worker.py", job)
 
-    def test_w1_s0_04_openapi_breaking_job_checks_out_the_parent_commit_and_runs_the_check_script(self):
+    def test_w1_s0_04_openapi_breaking_job_checks_out_the_history_and_runs_the_check_script(self):
         text = read()
         self.assertIn("openapi-breaking", job_names(text))
         job = text.split("\n  openapi-breaking:\n", 1)[1].split("\n  brand-lint:\n", 1)[0]
-        self.assertIn("fetch-depth: 2", job)
+        self.assertIn("fetch-depth: 0", job)  # a push of several commits is compared with the commit before the push
+        self.assertIn("OPENAPI_BASE_SHA: ${{ github.event_name == 'push' && github.event.before || '' }}", job)
         self.assertIn("bash tools/ci/install_oasdiff.sh", job)
         self.assertIn("--require-hashes -r tools/ci/requirements-ci.txt", job)
         self.assertIn("bash tools/ci/check_openapi_breaking.sh", job)

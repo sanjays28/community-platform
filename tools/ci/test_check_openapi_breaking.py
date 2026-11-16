@@ -59,14 +59,17 @@ def make_tree(severity=True, deprecated_check=True):
         shutil.copy(DEPRECATED_CHECK, os.path.join(root, "tools", "ci", "check_deprecated_removals.py"))
     stub = os.path.join(root, "oasdiff-stub")
     with open(stub, "w", encoding="utf-8") as fh:
-        fh.write('#!/bin/sh\necho "$@" >> "$STUB_LOG"\nexit "${STUB_EXIT:-0}"\n')
+        fh.write('#!/bin/sh\necho "$@" >> "$STUB_LOG"\ncp "$2" "$STUB_LOG.base"\nexit "${STUB_EXIT:-0}"\n')
     os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR)
     return root, stub
 
 
-def run(root, stub, args=(), stub_exit="0"):
+def run(root, stub, args=(), stub_exit="0", base_sha=None):
     log = os.path.join(root, "stub.log")
     env = dict(os.environ, OASDIFF_BIN=stub, STUB_LOG=log, STUB_EXIT=stub_exit)
+    env.pop("OPENAPI_BASE_SHA", None)
+    if base_sha is not None:
+        env["OPENAPI_BASE_SHA"] = base_sha
     result = subprocess.run(["bash", os.path.join(root, "tools", "ci", "check_openapi_breaking.sh"), *args], capture_output=True, text=True, env=env, cwd=root)
     return result.returncode, result.stdout + result.stderr, read(log) if os.path.exists(log) else ""
 
@@ -230,6 +233,50 @@ class GitBaseTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("fetch-depth", output)
         self.assertEqual(log, "")
+
+    def three_commits(self):
+        """Commit 1 has the base contract, commit 2 changes it, commit 3 changes it again."""
+        root, stub = make_tree()
+        self.git(root, "init", "-q")
+        shas = []
+        for index, text in enumerate((GOOD, GOOD + "      summary: one\n", GOOD + "      summary: two\n"), 1):
+            write(os.path.join(root, CONTRACT), text)
+            self.git(root, "add", "-A")
+            self.git(root, "commit", "-q", "-m", f"commit {index}")
+            shas.append(subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip())
+        return root, stub, shas
+
+    def test_w1_s0_04_a_push_of_several_commits_is_compared_with_the_commit_before_the_push(self):
+        root, stub, shas = self.three_commits()
+        code, output, _ = run(root, stub, base_sha=shas[0])
+        self.assertEqual(code, 0, output)
+        self.assertEqual(read(os.path.join(root, "stub.log.base")), GOOD, "the base must be the contract of the commit before the push, not of HEAD^")
+
+    def test_w1_s0_04_without_a_base_sha_the_base_is_still_the_parent_commit(self):
+        root, stub, shas = self.three_commits()
+        run(root, stub)
+        self.assertEqual(read(os.path.join(root, "stub.log.base")), GOOD + "      summary: one\n")
+
+    def test_w1_s0_04_an_all_zero_base_sha_means_a_new_branch_and_falls_back_to_the_parent(self):
+        root, stub, shas = self.three_commits()
+        code, output, _ = run(root, stub, base_sha="0" * 40)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(read(os.path.join(root, "stub.log.base")), GOOD + "      summary: one\n")
+
+    def test_w1_s0_04_a_base_sha_that_is_not_in_the_checkout_fails_closed(self):
+        root, stub, _ = self.three_commits()
+        code, output, log = run(root, stub, base_sha="1" * 40)
+        self.assertNotEqual(code, 0)
+        self.assertIn("fetch-depth: 0", output)
+        self.assertEqual(log, "")
+
+    def test_w1_s0_04_a_base_sha_that_is_not_a_full_commit_id_is_refused(self):
+        root, stub, _ = self.three_commits()
+        for bad in ("HEAD~2", "--help", "main", "abc123", "$(touch x)"):
+            code, output, log = run(root, stub, base_sha=bad)
+            self.assertNotEqual(code, 0, bad)
+            self.assertIn("40", output)
+            self.assertEqual(log, "", bad)
 
 
 if __name__ == "__main__":

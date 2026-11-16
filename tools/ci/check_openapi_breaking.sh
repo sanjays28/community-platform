@@ -7,8 +7,12 @@
 #   2. check_deprecated_removals.py: anything marked deprecated in the base contract must still exist in the head contract
 #      (oasdiff never reports a removal after a passed sunset date).
 # Usage: check_openapi_breaking.sh [BASE_FILE [HEAD_FILE]]
-#   Without arguments the base is the contract in the parent commit (HEAD^), so CI checks out with fetch-depth 2, and the
-#   head is the contract in the working tree. Only "the contract did not exist on the base" passes without a comparison.
+#   Without arguments the base is the contract in the parent commit (HEAD^): on a pull request the checkout is the merge commit,
+#   so HEAD^ is the target branch tip. On a push of several commits HEAD^ is only the last commit's parent, so CI sets
+#   OPENAPI_BASE_SHA to the commit before the push (github.event.before) and checks out the full history (fetch-depth 0).
+#   An empty or all-zero OPENAPI_BASE_SHA (a new branch) means HEAD^. A SHA that is not a full 40 character commit id, or not in
+#   the checkout, fails. The head is the contract in the working tree. Only "the contract did not exist on the base" passes
+#   without a comparison.
 # OASDIFF_BIN names the oasdiff binary (default: oasdiff on PATH). Needs python3 with pyyaml.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -35,17 +39,28 @@ if [ "$#" -ge 1 ]; then
   fi
 else
   cd "$repo"
-  if ! git rev-parse --verify --quiet HEAD^ >/dev/null; then
-    echo "There is no parent commit to compare with. Check out with fetch-depth: 2 (the base is the contract in HEAD^)."
+  base_sha=${OPENAPI_BASE_SHA:-}
+  case "$base_sha" in
+    "" | 0000000000000000000000000000000000000000) base_rev="HEAD^" ;;
+    *)
+      if ! printf '%s' "$base_sha" | grep -Eq '^[0-9a-f]{40}$'; then
+        echo "OPENAPI_BASE_SHA must be a full 40 character commit id."
+        exit 1
+      fi
+      base_rev=$base_sha
+      ;;
+  esac
+  if ! git rev-parse --verify --quiet "${base_rev}^{commit}" >/dev/null; then
+    echo "The base commit ($base_rev) is not in this checkout. Check out with fetch-depth: 0 (or 2 when only HEAD^ is needed)."
     exit 1
   fi
-  listed=$(git ls-tree --name-only HEAD^ -- "$api")
+  listed=$(git ls-tree --name-only "$base_rev" -- "$api")
   if [ -z "$listed" ]; then
     echo "The API contract did not exist on the base commit, so there is nothing to compare."
     exit 0
   fi
   base_file=$(mktemp "${TMPDIR:-/tmp}/openapi-base.XXXXXX")
-  git show "HEAD^:$api" >"$base_file"
+  git show "$base_rev:$api" >"$base_file"
 fi
 if [ ! -r "$head_file" ]; then
   echo "Cannot read the head contract $head_file"

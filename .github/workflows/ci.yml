@@ -203,11 +203,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Check out the repository with the parent commit (the base of the comparison)
+      - name: Check out the repository with its history (the base of the comparison is HEAD^, or the commit before a push)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Install uv and Python
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
@@ -224,6 +224,9 @@ jobs:
           bash tools/ci/install_oasdiff.sh "$RUNNER_TEMP/oasdiff"
           echo "$RUNNER_TEMP/oasdiff" >> "$GITHUB_PATH"
       - name: No breaking change in the API contract (v1 is additive only)
+        env:
+          # The commit before a push (a SHA made by GitHub, never free text); empty on a pull request, where the base is HEAD^.
+          OPENAPI_BASE_SHA: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: bash tools/ci/check_openapi_breaking.sh
 
   brand-lint:
