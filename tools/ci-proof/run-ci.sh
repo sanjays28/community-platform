@@ -29,6 +29,11 @@ expect_fail_with() { # name pattern command...   (non-zero AND the output names 
   elif grep -qE -- "$pattern" "$TMP/out"; then report "$name" fails PASS
   else report "$name" fails "NOT PROVEN (failed, but not for: $pattern)"; fi
 }
+expect_exit() { # name code command...   (exits with exactly that code)
+  local name=$1 code=$2; shift 2
+  "$@" >"$TMP/out" 2>&1; local got=$?
+  if [ "$got" -eq "$code" ]; then report "$name" "exit $code" PASS; else report "$name" "exit $code" "NOT PROVEN (exit $got)"; fi
+}
 expect_pass() { # name command...
   local name=$1; shift
   if "$@" >"$TMP/out" 2>&1; then report "$name" passes PASS; else report "$name" passes "FAILED on the good sample"; fi
@@ -36,7 +41,8 @@ expect_pass() { # name command...
 inside() { local d=$1; shift; ( cd "$d" && "$@" ); } # run a command inside a directory
 snap() { # paths... -> prints a fresh directory holding a copy of those tracked or new (not ignored) files
   local d; d=$(mktemp -d "$TMP/snap.XXXXXX")
-  git ls-files -z --cached --others --exclude-standard -- "$@" | tar -cf - --null -T - | tar -xf - -C "$d"
+  git ls-files -z --cached --others --exclude-standard -- "$@" | tar -cf - --null -T - | tar -xf - -C "$d" \
+    || echo "snap: could not copy $* (a tracked file may be deleted in the working tree)" >&2
   printf '%s\n' "$d"
 }
 
@@ -50,12 +56,14 @@ b=$(snap backend); printf 'import os\n' >"$b/backend/app/ci_proof_unused.py"
 expect_fail_with "backend: ruff check (unused import)" "F401" inside "$b/backend" "$VENV/ruff" check .
 b=$(snap backend); printf 'x=1\n' >"$b/backend/app/ci_proof_format.py"
 expect_fail_with "backend: ruff format --check (badly formatted)" "would be reformatted" inside "$b/backend" "$VENV/ruff" format --check .
+b=$(snap backend)
+expect_pass "backend proof runs against its own copy, not the real tree" inside "$b/backend" "$VENV/python" -c "import app, os, sys; sys.exit(0 if os.path.realpath(app.__file__).startswith(os.path.realpath(sys.argv[1])) else 1)" "$b/backend"
 b=$(snap backend); printf 'value: int = "text"\n' >"$b/backend/app/ci_proof_types.py"
-expect_fail_with "backend: mypy (type error)" "error" inside "$b/backend" "$VENV/mypy" app tests
+expect_fail_with "backend: mypy (type error)" "Found [0-9]+ error" inside "$b/backend" "$VENV/mypy" app tests
 b=$(snap backend); printf 'def test_w1_s0_02_fails_on_purpose():\n    assert False\n' >"$b/backend/tests/test_ci_proof_fail.py"
 expect_fail_with "backend: pytest (failing test)" "failed" inside "$b/backend" "$VENV/python" -m pytest -q
-b=$(snap backend); : >"$b/backend/tests/test_health.py"
-expect_fail_with "backend: pytest (no tests found)" "warning|no tests" inside "$b/backend" "$VENV/python" -m pytest -q
+b=$(snap backend); for f in "$b"/backend/tests/test_*.py; do : >"$f"; done
+expect_exit "backend: pytest (no tests found, exit code 5)" 5 inside "$b/backend" "$VENV/python" -m pytest -q
 
 # 2. Web: workspace scripts, eslint, tsc, vitest, next build, on a fresh install in a copy of the workspace.
 w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages)
@@ -97,9 +105,11 @@ expect_pass "openapi good sample: contract matches its generator" bash "$o/tools
 printf '\n# drift added by hand\n' >>"$o/docs/04-specs/api/openapi.yaml"
 expect_fail_with "openapi: hand-edited contract (drift)" "differs from what generate_api_spec.py produces" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
 expect_pass "openapi: regenerated contract matches again" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
-expect_pass "redocly good sample: the real contract, 0 warnings" bash -c "'$REDOCLY' lint '$ROOT/docs/04-specs/api/openapi.yaml' --config '$ROOT/docs/04-specs/api/redocly.yaml' --format=json | python3 '$ROOT/tools/ci/check_redocly_zero.py'"
+expect_pass "redocly good sample: the real contract, 0 warnings" bash -c "set -o pipefail; '$REDOCLY' lint '$ROOT/docs/04-specs/api/openapi.yaml' --config '$ROOT/docs/04-specs/api/redocly.yaml' --format=json | python3 '$ROOT/tools/ci/check_redocly_zero.py'"
+printf 'x: 1\n' >"$o/docs/04-specs/api/.redocly.lint-ignore.yaml"
+expect_fail_with "openapi: a Redocly ignore file is refused" "Redocly ignore file" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
 printf 'openapi: 3.0.3\ninfo:\n  title: proof\n  version: "1"\npaths: {}\n' >"$TMP/bad-api.yaml"
-expect_fail_with "redocly: a contract with problems" "Redocly reported" bash -c "'$REDOCLY' lint '$TMP/bad-api.yaml' --config '$ROOT/docs/04-specs/api/redocly.yaml' --format=json | python3 '$ROOT/tools/ci/check_redocly_zero.py'"
+expect_fail_with "redocly: a contract with problems" "Redocly reported" bash -c "set -o pipefail; '$REDOCLY' lint '$TMP/bad-api.yaml' --config '$ROOT/docs/04-specs/api/redocly.yaml' --format=json | python3 '$ROOT/tools/ci/check_redocly_zero.py'"
 
 # 4. Brand lint: the product name (read from the config at run time, never written in the repo) and a raw colour.
 NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['product']['name'])" "$BRAND_CONFIG/platform/brand.json")
@@ -108,8 +118,8 @@ printf 'x = 1\n' >"$TMP/brand-good/backend/x.py"
 printf 'x = "%s"\n' "$NAME" >"$TMP/brand-name/backend/x.py"
 printf 'a { color: #ff0000; }\n' >"$TMP/brand-colour/web/x.css"
 expect_pass "brand lint good sample" inside "$TMP/brand-good" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
-expect_fail_with "brand lint: product name in code" "." inside "$TMP/brand-name" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
-expect_fail_with "brand lint: raw colour in code" "." inside "$TMP/brand-colour" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: product name in code" "brand name in code" inside "$TMP/brand-name" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: raw colour in code" "raw colour value" inside "$TMP/brand-colour" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
 
 # 5. Licences: the allow list rejects what it should (the real trees are checked by the licences job).
 ALLOW=$ROOT/tools/ci/licences-allow.txt
@@ -129,10 +139,15 @@ g_bad=$TMP/leak-bad; g_good=$TMP/leak-good
 for d in "$g_bad" "$g_good"; do mkdir -p "$d"; git -C "$d" init -q; done
 printf 'token = "%s"\n' "$(python3 -c "import secrets,string; print('ghp_' + ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(36)))")" >"$g_bad/settings.txt"
 printf 'name = "not a secret"\n' >"$g_good/settings.txt"
-for d in "$g_bad" "$g_good"; do git -C "$d" add -A && git -C "$d" -c user.name=ci-proof -c user.email=ci-proof@example.invalid commit -q -m "sample"; done
+for d in "$g_bad" "$g_good"; do git -C "$d" add -A && git -C "$d" -c user.name=ci-proof -c user.email=ci-proof@example.invalid -c commit.gpgsign=false commit -q -m "sample"; done
 expect_pass "gitleaks good sample" inside "$g_good" "$GITLEAKS" git --redact --no-banner --exit-code 1 .
 expect_fail_with "gitleaks: a secret in history" "leaks found" inside "$g_bad" "$GITLEAKS" git --redact --no-banner --exit-code 1 .
-printf '%064d  gitleaks_8.30.1_linux_x64.tar.gz\n%064d  gitleaks_8.30.1_darwin_arm64.tar.gz\n' 0 0 >"$TMP/wrong.sha256"
+python3 - "$ROOT/tools/ci/gitleaks.sha256" "$TMP/wrong.sha256" <<'PY'
+import sys
+with open(sys.argv[1]) as src, open(sys.argv[2], "w") as dst:
+    for line in src:
+        dst.write("0" * 64 + line[64:])
+PY
 expect_fail_with "gitleaks download: a wrong checksum is rejected" "FAILED|did NOT match" env GITLEAKS_SHA_FILE="$TMP/wrong.sha256" bash tools/ci/install_gitleaks.sh "$TMP/gitleaks-wrong"
 
 # 7. ci-gate: only all-success passes.
@@ -143,5 +158,6 @@ expect_fail_with "ci-gate: a job was skipped" "finished with result 'skipped'" g
 expect_fail_with "ci-gate: no dependencies at all" "no jobs" gate '{}'
 
 echo
+echo "Temporary folders were left in $TMP (this script deletes nothing)."
 if [ "$failures" -eq 0 ]; then echo "All checks behaved as expected."; else echo "$failures check(s) did not behave as expected."; fi
 exit $((failures > 0))

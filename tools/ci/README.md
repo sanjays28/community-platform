@@ -87,4 +87,8 @@ bash tools/ci-proof/run-ci.sh   # needs the hashed CI venv on PATH, backend/.ven
 - No PostgreSQL service container yet, and no OpenAPI breaking-change diff (W1-S0-04).
 - The config check and token freshness check wait for W1-S0-06.
 - `ci-gate` only covers the jobs of `ci.yml`.
-
+- `check_workspace_scripts.py` checks that the scripts exist, not what they do. A package that defines `typecheck` as `echo ok` would pass.
+- The checks run from the pull request's own files, so a pull request can edit a rule, a gate or a workflow. This needs CODEOWNERS and branch protection (GitHub Pro) to close.
+- The gitleaks and uv versions are pinned by hand and are not tracked by Dependabot. The pnpm version comes from `packageManager` without an integrity hash.
+- `ci-proof` is part of `ci-gate` and uses the network (a web install, a gitleaks download, `next build`), so an outage of a package registry can turn the gate red.
+- `ci-gate` has no `merge_group` trigger and `ci.yml` has no weekly schedule. Add them if a merge queue or a scheduled licence scan is wanted.
