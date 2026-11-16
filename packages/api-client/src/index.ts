@@ -1,1 +1,10 @@
-export {};
+export { createApiClient } from "./client.ts";
+export type { ApiClient, ApiClientOptions } from "./client.ts";
+export { newIdempotencyKey } from "./idempotency.ts";
+export { isPaise } from "./money.ts";
+export type { Paise } from "./money.ts";
+export { ApiProblemError, ApiResponseError, unwrap } from "./problem.ts";
+export type { FieldProblem } from "./problem.ts";
+export { operations } from "../generated/operations.ts";
+export type { Operation, OperationId } from "../generated/operations.ts";
+export type { components, operations as OperationTypes, paths } from "../generated/schema.ts";
