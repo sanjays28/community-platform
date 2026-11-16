@@ -31,6 +31,16 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 3
+  - package-ecosystem: "npm" # Redocly CLI for the API contract lint (CI only, pnpm-lock.yaml)
+    directory: "/tools/ci/redocly"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

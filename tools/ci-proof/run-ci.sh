@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# Shows that every check of the main CI workflow (ci.yml) fails on a deliberately bad sample and passes on a good one
+# (W1-S0-02). Prints a table and exits non-zero if any check did NOT behave as expected.
+# Temporary folders come from mktemp and are left for the runner to discard (nothing is deleted here).
+# Fake secrets are built at run time and never committed.
+# Needs on PATH: python3 with pyyaml and pip-licenses (the hashed CI tool venv), uv, pnpm, node, git, tar.
+# Needs: backend/.venv (uv sync --locked), node_modules (pnpm install --frozen-lockfile), tools/ci/redocly/node_modules,
+#        and the gitleaks binary at $GITLEAKS_BIN (default: gitleaks on PATH). Network is needed for the web install.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+ROOT=$PWD
+TMP=$(mktemp -d)
+GITLEAKS=${GITLEAKS_BIN:-gitleaks}
+REDOCLY=$ROOT/tools/ci/redocly/node_modules/.bin/redocly
+VENV=$ROOT/backend/.venv/bin
+BRAND_LINT=$ROOT/docs/04-specs/config/starter/scripts/config/brand_lint.py
+BRAND_CONFIG=$ROOT/docs/04-specs/config/starter/config
+failures=0
+printf '%-58s %-9s %s\n' "CHECK" "EXPECTED" "RESULT"
+printf '%-58s %-9s %s\n' "-----" "--------" "------"
+
+report() { # name expected verdict
+  printf '%-58s %-9s %s\n' "$1" "$2" "$3"
+  case "$3" in PASS*) ;; *) failures=$((failures + 1));; esac
+}
+expect_fail_with() { # name pattern command...   (non-zero AND the output names the expected reason)
+  local name=$1 pattern=$2; shift 2
+  if "$@" >"$TMP/out" 2>&1; then report "$name" fails "NOT PROVEN (it passed the bad sample)"
+  elif grep -qE -- "$pattern" "$TMP/out"; then report "$name" fails PASS
+  else report "$name" fails "NOT PROVEN (failed, but not for: $pattern)"; fi
+}
+expect_exit() { # name code command...   (exits with exactly that code)
+  local name=$1 code=$2; shift 2
+  "$@" >"$TMP/out" 2>&1; local got=$?
+  if [ "$got" -eq "$code" ]; then report "$name" "exit $code" PASS; else report "$name" "exit $code" "NOT PROVEN (exit $got)"; fi
+}
+expect_pass() { # name command...
+  local name=$1; shift
+  if "$@" >"$TMP/out" 2>&1; then report "$name" passes PASS; else report "$name" passes "FAILED on the good sample"; fi
+}
+inside() { local d=$1; shift; ( cd "$d" && "$@" ); } # run a command inside a directory
+snap() { # paths... -> prints a fresh directory holding a copy of those tracked or new (not ignored) files
+  local d; d=$(mktemp -d "$TMP/snap.XXXXXX")
+  git ls-files -z --cached --others --exclude-standard -- "$@" | tar -cf - --null -T - | tar -xf - -C "$d" \
+    || echo "snap: could not copy $* (a tracked file may be deleted in the working tree)" >&2
+  printf '%s\n' "$d"
+}
+
+# 1. Backend: ruff, ruff format, mypy, pytest. Each bad sample is a new file in a fresh copy of backend/.
+b=$(snap backend)
+expect_pass "backend good sample: ruff check" inside "$b/backend" "$VENV/ruff" check .
+expect_pass "backend good sample: ruff format --check" inside "$b/backend" "$VENV/ruff" format --check .
+expect_pass "backend good sample: mypy" inside "$b/backend" "$VENV/mypy" app tests
+expect_pass "backend good sample: pytest" inside "$b/backend" "$VENV/python" -m pytest -q
+b=$(snap backend); printf 'import os\n' >"$b/backend/app/ci_proof_unused.py"
+expect_fail_with "backend: ruff check (unused import)" "F401" inside "$b/backend" "$VENV/ruff" check .
+b=$(snap backend); printf 'x=1\n' >"$b/backend/app/ci_proof_format.py"
+expect_fail_with "backend: ruff format --check (badly formatted)" "would be reformatted" inside "$b/backend" "$VENV/ruff" format --check .
+b=$(snap backend)
+expect_pass "backend proof runs against its own copy, not the real tree" inside "$b/backend" "$VENV/python" -c "import app, os, sys; sys.exit(0 if os.path.realpath(app.__file__).startswith(os.path.realpath(sys.argv[1])) else 1)" "$b/backend"
+b=$(snap backend); printf 'value: int = "text"\n' >"$b/backend/app/ci_proof_types.py"
+expect_fail_with "backend: mypy (type error)" "Found [0-9]+ error" inside "$b/backend" "$VENV/mypy" app tests
+b=$(snap backend); printf 'def test_w1_s0_02_fails_on_purpose():\n    assert False\n' >"$b/backend/tests/test_ci_proof_fail.py"
+expect_fail_with "backend: pytest (failing test)" "failed" inside "$b/backend" "$VENV/python" -m pytest -q
+b=$(snap backend); for f in "$b"/backend/tests/test_*.py; do : >"$f"; done
+expect_exit "backend: pytest (no tests found, exit code 5)" 5 inside "$b/backend" "$VENV/python" -m pytest -q
+
+# 2. Web: workspace scripts, eslint, tsc, vitest, next build, on a fresh install in a copy of the workspace.
+w=$(snap package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .node-version web packages)
+if inside "$w" pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile >"$TMP/web-install.log" 2>&1; then
+  expect_pass "web good sample: workspace scripts" python3 tools/ci/check_workspace_scripts.py "$w"
+  expect_pass "web good sample: typecheck every package" inside "$w" pnpm -r typecheck
+  expect_pass "web good sample: eslint" inside "$w" pnpm --filter @platform/web lint
+  expect_pass "web good sample: vitest" inside "$w" pnpm --filter @platform/web test
+  printf 'const value: any = 1;\nexport default value;\n' >"$w/web/app/ci_proof_lint.ts"
+  expect_fail_with "web: eslint (explicit any)" "no-explicit-any" inside "$w" pnpm --filter @platform/web lint
+  printf 'export {};\n' >"$w/web/app/ci_proof_lint.ts"
+  expect_pass "web: eslint passes once the bad file is fixed" inside "$w" pnpm --filter @platform/web lint
+  printf 'export const count: number = "text";\n' >"$w/web/app/ci_proof_types.ts"
+  expect_fail_with "web: tsc (type error)" "TS2322" inside "$w" pnpm -r typecheck
+  expect_fail_with "web: next build (type error)" "TS2322|Failed to type check" env NEXT_TELEMETRY_DISABLED=1 bash -c "cd '$w' && pnpm --filter @platform/web build"
+  printf 'export {};\n' >"$w/web/app/ci_proof_types.ts"
+  expect_pass "web: tsc passes once the bad file is fixed" inside "$w" pnpm -r typecheck
+  printf 'import { expect, it } from "vitest";\nit("W1-S0-02 fails on purpose", () => {\n  expect(1).toBe(2);\n});\n' >"$w/web/app/ci_proof_fail.test.tsx"
+  expect_fail_with "web: vitest (failing test)" "fails on purpose|FAIL" inside "$w" pnpm --filter @platform/web test
+  printf 'import { expect, it } from "vitest";\nit("W1-S0-02 passes", () => {\n  expect(1).toBe(1);\n});\n' >"$w/web/app/ci_proof_fail.test.tsx"
+  expect_pass "web: vitest passes once the bad test is fixed" inside "$w" pnpm --filter @platform/web test
+  python3 - "$w/packages/ui/package.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["scripts"].pop("typecheck", None)
+json.dump(d, open(p, "w"))
+PY
+  expect_fail_with "web: a package without a typecheck script" "typecheck" python3 tools/ci/check_workspace_scripts.py "$w"
+  cp "$ROOT/packages/ui/package.json" "$w/packages/ui/package.json"
+  expect_pass "web: workspace scripts pass once restored" python3 tools/ci/check_workspace_scripts.py "$w"
+else
+  report "web checks (install in a copy of the workspace)" setup "SETUP FAILED (see $TMP/web-install.log)"
+fi
+
+# 3. OpenAPI: a drifted contract must fail, then be regenerated.
+o=$(snap docs/04-specs/api tools/ci)
+expect_pass "openapi good sample: contract matches its generator" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
+printf '\n# drift added by hand\n' >>"$o/docs/04-specs/api/openapi.yaml"
+expect_fail_with "openapi: hand-edited contract (drift)" "differs from what generate_api_spec.py produces" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
+expect_pass "openapi: regenerated contract matches again" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
+expect_pass "redocly good sample: the real contract, 0 warnings" bash -c "set -o pipefail; '$REDOCLY' lint '$ROOT/docs/04-specs/api/openapi.yaml' --config '$ROOT/docs/04-specs/api/redocly.yaml' --format=json | python3 '$ROOT/tools/ci/check_redocly_zero.py'"
+printf 'x: 1\n' >"$o/docs/04-specs/api/.redocly.lint-ignore.yaml"
+expect_fail_with "openapi: a Redocly ignore file is refused" "Redocly ignore file" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
+printf 'openapi: 3.0.3\ninfo:\n  title: proof\n  version: "1"\npaths: {}\n' >"$TMP/bad-api.yaml"
+expect_fail_with "redocly: a contract with problems" "Redocly reported" bash -c "set -o pipefail; '$REDOCLY' lint '$TMP/bad-api.yaml' --config '$ROOT/docs/04-specs/api/redocly.yaml' --format=json | python3 '$ROOT/tools/ci/check_redocly_zero.py'"
+
+# 4. Brand lint: the product name (read from the config at run time, never written in the repo) and a raw colour.
+NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['product']['name'])" "$BRAND_CONFIG/platform/brand.json")
+for d in good name colour; do mkdir -p "$TMP/brand-$d/backend" "$TMP/brand-$d/web" "$TMP/brand-$d/packages"; done
+printf 'x = 1\n' >"$TMP/brand-good/backend/x.py"
+printf 'x = "%s"\n' "$NAME" >"$TMP/brand-name/backend/x.py"
+printf 'a { color: #ff0000; }\n' >"$TMP/brand-colour/web/x.css"
+expect_pass "brand lint good sample" inside "$TMP/brand-good" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: product name in code" "brand name in code" inside "$TMP/brand-name" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_fail_with "brand lint: raw colour in code" "raw colour value" inside "$TMP/brand-colour" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+
+# 5. Licences: the allow list rejects what it should (the real trees are checked by the licences job).
+ALLOW=$ROOT/tools/ci/licences-allow.txt
+printf '[{"Name":"a","Version":"1","License":"MIT"}]' >"$TMP/py-good.json"
+printf '[{"Name":"gplpkg","Version":"1","License":"GPL-3.0-only"}]' >"$TMP/py-gpl.json"
+printf '[{"Name":"mystery","Version":"1","License":"UNKNOWN"}]' >"$TMP/py-unknown.json"
+printf '{"AGPL-3.0-only":[{"name":"agplpkg","versions":["1"]}]}' >"$TMP/js-agpl.json"
+printf '[]' >"$TMP/py-empty.json"
+expect_pass "licences good sample" python3 tools/ci/check_licences.py --allow "$ALLOW" --python-json "$TMP/py-good.json"
+expect_fail_with "licences: GPL package (Python)" "gplpkg" python3 tools/ci/check_licences.py --allow "$ALLOW" --python-json "$TMP/py-gpl.json"
+expect_fail_with "licences: AGPL package (JavaScript)" "agplpkg" python3 tools/ci/check_licences.py --allow "$ALLOW" --js-json "$TMP/js-agpl.json"
+expect_fail_with "licences: unknown licence" "mystery" python3 tools/ci/check_licences.py --allow "$ALLOW" --python-json "$TMP/py-unknown.json"
+expect_fail_with "licences: an empty list is refused" "refusing" python3 tools/ci/check_licences.py --allow "$ALLOW" --python-json "$TMP/py-empty.json"
+
+# 6. gitleaks: a fake token built at run time in a temporary repository, and a wrong download checksum.
+g_bad=$TMP/leak-bad; g_good=$TMP/leak-good
+for d in "$g_bad" "$g_good"; do mkdir -p "$d"; git -C "$d" init -q; done
+printf 'token = "%s"\n' "$(python3 -c "import secrets,string; print('ghp_' + ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(36)))")" >"$g_bad/settings.txt"
+printf 'name = "not a secret"\n' >"$g_good/settings.txt"
+for d in "$g_bad" "$g_good"; do git -C "$d" add -A && git -C "$d" -c user.name=ci-proof -c user.email=ci-proof@example.invalid -c commit.gpgsign=false commit -q -m "sample"; done
+GL_CONFIG=$ROOT/tools/ci/gitleaks.toml
+expect_pass "gitleaks good sample" inside "$g_good" "$GITLEAKS" git --redact --no-banner --exit-code 1 --config "$GL_CONFIG" .
+expect_fail_with "gitleaks: a secret in history" "leaks found" inside "$g_bad" "$GITLEAKS" git --redact --no-banner --exit-code 1 --config "$GL_CONFIG" .
+# A pull request must not be able to silence the scan: the explicit config wins over a repo-root .gitleaks.toml,
+# and the gate refuses any change to the approved config and to the two approved ignore fingerprints.
+g_rogue=$TMP/leak-rogue; mkdir -p "$g_rogue"; git -C "$g_rogue" init -q
+cp "$g_bad/settings.txt" "$g_rogue/settings.txt"
+printf '[extend]\nuseDefault = true\n[allowlist]\npaths = [".*"]\n' >"$g_rogue/.gitleaks.toml"
+git -C "$g_rogue" add -A && git -C "$g_rogue" -c user.name=ci-proof -c user.email=ci-proof@example.invalid -c commit.gpgsign=false commit -q -m "sample"
+expect_fail_with "gitleaks: a rogue root .gitleaks.toml does not silence it" "leaks found" inside "$g_rogue" "$GITLEAKS" git --redact --no-banner --exit-code 1 --config "$GL_CONFIG" .
+gl_tree() { local d; d=$(mktemp -d "$TMP/gltree.XXXXXX"); mkdir -p "$d/tools/ci"; cp "$ROOT/tools/ci/gitleaks.toml" "$d/tools/ci/" 2>/dev/null; cp "$ROOT/.gitleaksignore" "$d/"; printf '%s\n' "$d"; }
+expect_pass "gitleaks config gate (real repository)" bash tools/ci/check_gitleaks_config.sh
+t=$(gl_tree); expect_pass "gitleaks config gate (approved files only)" bash tools/ci/check_gitleaks_config.sh "$t"
+t=$(gl_tree); printf 'abcdef0123456789abcdef0123456789abcdef01:settings.txt:github-pat:1\n' >>"$t/.gitleaksignore"
+expect_fail_with "gitleaks gate: an extra ignore fingerprint" "gitleaksignore" bash tools/ci/check_gitleaks_config.sh "$t"
+t=$(gl_tree); printf '[allowlist]\npaths = [".*"]\n' >>"$t/tools/ci/gitleaks.toml"
+expect_fail_with "gitleaks gate: a changed config" "gitleaks.toml" bash tools/ci/check_gitleaks_config.sh "$t"
+t=$(gl_tree); : >"$t/tools/ci/gitleaks.toml"
+expect_fail_with "gitleaks gate: an emptied config" "gitleaks.toml" bash tools/ci/check_gitleaks_config.sh "$t"
+python3 - "$ROOT/tools/ci/gitleaks.sha256" "$TMP/wrong.sha256" <<'PY'
+import sys
+with open(sys.argv[1]) as src, open(sys.argv[2], "w") as dst:
+    for line in src:
+        dst.write("0" * 64 + line[64:])
+PY
+expect_fail_with "gitleaks download: a wrong checksum is rejected" "FAILED|did NOT match" env GITLEAKS_SHA_FILE="$TMP/wrong.sha256" bash tools/ci/install_gitleaks.sh "$TMP/gitleaks-wrong"
+
+# 7. ci-gate: only all-success passes.
+gate() { NEEDS_JSON=$1 python3 tools/ci/check_needs.py; }
+expect_pass "ci-gate good sample: every job succeeded" gate '{"a":{"result":"success"},"b":{"result":"success"}}'
+expect_fail_with "ci-gate: a job failed" "finished with result 'failure'" gate '{"a":{"result":"success"},"b":{"result":"failure"}}'
+expect_fail_with "ci-gate: a job was skipped" "finished with result 'skipped'" gate '{"a":{"result":"success"},"b":{"result":"skipped"}}'
+expect_fail_with "ci-gate: no dependencies at all" "no jobs" gate '{}'
+
+echo
+echo "Temporary folders were left in $TMP (this script deletes nothing)."
+if [ "$failures" -eq 0 ]; then echo "All checks behaved as expected."; else echo "$failures check(s) did not behave as expected."; fi
+exit $((failures > 0))

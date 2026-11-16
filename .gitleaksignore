@@ -1,0 +1,4 @@
+# Two false positives from the early documentation history (W1-S0-02). The match is the public example header
+# "Idempotency-Key: ..." in two architecture documents, not a credential. No history rewriting. Exact fingerprints only.
+ae0554795d95c6e2600390685865c0b893a07d0d:docs/03-engineering/architecture-spec-v1.md:generic-api-key:1061
+ae0554795d95c6e2600390685865c0b893a07d0d:docs/10-online-documents/architecture-and-technical-design.md:generic-api-key:1066

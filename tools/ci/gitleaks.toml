@@ -1,0 +1,5 @@
+# gitleaks configuration for CI (W1-S0-02): the default rules and nothing else.
+# CI runs gitleaks with this explicit file, so a .gitleaks.toml added elsewhere in a pull request is ignored.
+# tools/ci/check_gitleaks_config.sh fails if this file changes.
+[extend]
+useDefault = true
