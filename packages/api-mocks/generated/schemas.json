@@ -1,0 +1,9358 @@
+{
+  "OtpRequest": {
+    "type": "object",
+    "properties": {
+      "phone_e164": {
+        "type": "string"
+      },
+      "channel": {
+        "type": "string",
+        "enum": [
+          "sms",
+          "whatsapp"
+        ]
+      },
+      "purpose": {
+        "type": "string",
+        "enum": [
+          "sign_in",
+          "step_up",
+          "phone_change"
+        ]
+      }
+    },
+    "required": [
+      "phone_e164",
+      "channel",
+      "purpose"
+    ]
+  },
+  "OtpChallenge": {
+    "type": "object",
+    "properties": {
+      "challenge_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "resend_after_seconds": {
+        "type": "integer"
+      },
+      "method": {
+        "type": "string",
+        "enum": [
+          "sms",
+          "whatsapp",
+          "totp"
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "challenge_id",
+      "expires_at",
+      "resend_after_seconds"
+    ]
+  },
+  "OtpVerify": {
+    "type": "object",
+    "properties": {
+      "challenge_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "code": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "challenge_id",
+      "code"
+    ]
+  },
+  "SocietyMembership": {
+    "type": "object",
+    "properties": {
+      "society_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "society_name": {
+        "type": "string"
+      },
+      "role_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "unit_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "requires_mfa": {
+        "type": "boolean"
+      },
+      "block_scopes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BlockScope"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "society_id",
+      "society_name",
+      "role_keys",
+      "capabilities",
+      "unit_ids",
+      "requires_mfa"
+    ]
+  },
+  "BlockScope": {
+    "type": "object",
+    "properties": {
+      "capability": {
+        "type": "string"
+      },
+      "block_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "required": [
+      "capability",
+      "block_ids"
+    ]
+  },
+  "Me": {
+    "type": "object",
+    "properties": {
+      "user_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "display_name": {
+        "type": "string"
+      },
+      "phone_e164": {
+        "type": "string"
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "preferred_language": {
+        "type": "string"
+      },
+      "memberships": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SocietyMembership"
+        }
+      },
+      "mfa_enrolled": {
+        "type": "boolean"
+      },
+      "platform_roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "session_state": {
+        "type": "string",
+        "enum": [
+          "mfa_pending",
+          "active"
+        ]
+      }
+    },
+    "required": [
+      "user_id",
+      "display_name",
+      "phone_e164",
+      "preferred_language",
+      "memberships",
+      "mfa_enrolled",
+      "platform_roles",
+      "session_state"
+    ]
+  },
+  "MeUpdate": {
+    "type": "object",
+    "properties": {
+      "display_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "preferred_language": {
+        "type": "string",
+        "enum": [
+          "en",
+          "kn",
+          "hi",
+          "ta",
+          "te",
+          "ml",
+          "mr",
+          "bn"
+        ],
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      }
+    }
+  },
+  "MfaEnrollStart": {
+    "type": "object",
+    "properties": {
+      "otpauth_uri": {
+        "type": "string"
+      },
+      "secret_display": {
+        "type": "string"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "otpauth_uri",
+      "secret_display",
+      "expires_at"
+    ]
+  },
+  "MfaEnrollConfirm": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "code"
+    ]
+  },
+  "MfaEnrolled": {
+    "type": "object",
+    "properties": {
+      "enrolled": {
+        "type": "boolean"
+      },
+      "recovery_codes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "enrolled",
+      "recovery_codes"
+    ]
+  },
+  "MfaVerify": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string",
+        "nullable": true
+      },
+      "recovery_code": {
+        "type": "string",
+        "nullable": true
+      }
+    }
+  },
+  "MfaRecoveryCodes": {
+    "type": "object",
+    "properties": {
+      "recovery_codes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "generated_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "recovery_codes",
+      "generated_at"
+    ]
+  },
+  "Session": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "device_label": {
+        "type": "string",
+        "nullable": true
+      },
+      "user_agent": {
+        "type": "string",
+        "nullable": true
+      },
+      "ip": {
+        "type": "string",
+        "nullable": true
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "last_used_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "current": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "created_at",
+      "last_used_at",
+      "current"
+    ]
+  },
+  "SocietyCreate": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "legal_form": {
+        "type": "string",
+        "enum": [
+          "cooperative",
+          "apartment_owners",
+          "rwa",
+          "company",
+          "not_formed",
+          "other"
+        ]
+      },
+      "address_line": {
+        "type": "string"
+      },
+      "city": {
+        "type": "string"
+      },
+      "pincode": {
+        "type": "string"
+      },
+      "state_code": {
+        "type": "string"
+      },
+      "registration_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "gstin": {
+        "type": "string",
+        "nullable": true
+      },
+      "plan": {
+        "type": "string"
+      },
+      "community_type": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "name",
+      "legal_form",
+      "address_line",
+      "city",
+      "pincode",
+      "state_code",
+      "plan"
+    ]
+  },
+  "Society": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "name": {
+        "type": "string"
+      },
+      "legal_form": {
+        "type": "string"
+      },
+      "registration_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "gstin": {
+        "type": "string",
+        "nullable": true
+      },
+      "pan": {
+        "type": "string",
+        "nullable": true
+      },
+      "address_line": {
+        "type": "string"
+      },
+      "city": {
+        "type": "string"
+      },
+      "state_code": {
+        "type": "string"
+      },
+      "pincode": {
+        "type": "string"
+      },
+      "timezone": {
+        "type": "string"
+      },
+      "fy_start_month": {
+        "type": "integer"
+      },
+      "default_language": {
+        "type": "string"
+      },
+      "community_type": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "trial",
+          "active",
+          "grace",
+          "suspended",
+          "closed"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "name",
+      "legal_form",
+      "address_line",
+      "city",
+      "state_code",
+      "pincode",
+      "timezone",
+      "fy_start_month",
+      "default_language",
+      "community_type",
+      "status"
+    ]
+  },
+  "SocietyUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "registration_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "gstin": {
+        "type": "string",
+        "nullable": true
+      },
+      "pan": {
+        "type": "string",
+        "nullable": true
+      },
+      "address_line": {
+        "type": "string",
+        "nullable": true
+      },
+      "pincode": {
+        "type": "string",
+        "nullable": true
+      },
+      "default_language": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "SocietySettings": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "due_days": {
+        "type": "integer"
+      },
+      "invoice_rounding": {
+        "type": "string",
+        "enum": [
+          "paisa",
+          "rupee"
+        ]
+      },
+      "late_fee": {
+        "$ref": "#/components/schemas/LateFeeSettings"
+      },
+      "reminders": {
+        "$ref": "#/components/schemas/ReminderSettings"
+      },
+      "settlement_order": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "auto_verify_enabled": {
+        "type": "boolean"
+      },
+      "auto_verify_limit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "cash_maker_checker_limit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "statement_single_officer_limit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "statement_attestation_days": {
+        "type": "integer",
+        "nullable": true
+      },
+      "expense_approval_bands": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ApprovalBand"
+        }
+      },
+      "notice_requires_approval": {
+        "type": "boolean"
+      },
+      "quiet_hours": {
+        "$ref": "#/components/schemas/QuietHours"
+      },
+      "languages": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "ticket_reopen_days": {
+        "type": "integer"
+      },
+      "ticket_auto_close_days": {
+        "type": "integer"
+      },
+      "block_admin": {
+        "$ref": "#/components/schemas/BlockAdminSettings"
+      }
+    },
+    "required": [
+      "version",
+      "due_days",
+      "invoice_rounding",
+      "late_fee",
+      "reminders",
+      "settlement_order",
+      "auto_verify_enabled",
+      "auto_verify_limit_paise",
+      "cash_maker_checker_limit_paise",
+      "expense_approval_bands",
+      "notice_requires_approval",
+      "quiet_hours",
+      "languages",
+      "ticket_reopen_days",
+      "ticket_auto_close_days"
+    ]
+  },
+  "BlockAdminSettings": {
+    "type": "object",
+    "properties": {
+      "block_label": {
+        "type": "string",
+        "enum": [
+          "block",
+          "tower",
+          "wing",
+          "lane",
+          "sector"
+        ]
+      },
+      "direct_publish_block_notices": {
+        "type": "boolean"
+      },
+      "max_representatives_per_block": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "block_label",
+      "direct_publish_block_notices",
+      "max_representatives_per_block"
+    ]
+  },
+  "LateFeeSettings": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": [
+          "none",
+          "flat_once",
+          "flat_monthly",
+          "percent_monthly"
+        ]
+      },
+      "grace_days": {
+        "type": "integer"
+      },
+      "flat_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "rate_bp": {
+        "type": "integer",
+        "nullable": true
+      },
+      "max_per_invoice_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "min_outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "mode",
+      "grace_days",
+      "min_outstanding_paise"
+    ]
+  },
+  "ReminderSettings": {
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      },
+      "buckets": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "min_outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "channels": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "enabled",
+      "buckets",
+      "min_outstanding_paise",
+      "channels"
+    ]
+  },
+  "ApprovalBand": {
+    "type": "object",
+    "properties": {
+      "up_to_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "levels": {
+        "type": "integer"
+      },
+      "approver_role_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "levels",
+      "approver_role_keys"
+    ]
+  },
+  "QuietHours": {
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "from",
+      "to"
+    ]
+  },
+  "SetupChecklist": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ChecklistItem"
+        }
+      },
+      "percent_complete": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "items",
+      "percent_complete"
+    ]
+  },
+  "ChecklistItem": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label_key": {
+        "type": "string"
+      },
+      "done": {
+        "type": "boolean"
+      },
+      "link": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "label_key",
+      "done",
+      "link"
+    ]
+  },
+  "AdminDashboard": {
+    "type": "object",
+    "properties": {
+      "as_of": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "billed_this_month_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "collected_this_month_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "outstanding_total_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "collection_rate_bp": {
+        "type": "integer"
+      },
+      "units_overdue": {
+        "type": "integer"
+      },
+      "suspense_count": {
+        "type": "integer"
+      },
+      "suspense_oldest_days": {
+        "type": "integer",
+        "nullable": true
+      },
+      "pending_claims": {
+        "type": "integer"
+      },
+      "pending_approvals": {
+        "type": "integer"
+      },
+      "open_tickets": {
+        "type": "integer"
+      },
+      "tickets_sla_breached": {
+        "type": "integer"
+      },
+      "unread_alerts": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Alert"
+        }
+      },
+      "collection_trend": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TrendPoint"
+        }
+      }
+    },
+    "required": [
+      "as_of",
+      "billed_this_month_paise",
+      "collected_this_month_paise",
+      "outstanding_total_paise",
+      "collection_rate_bp",
+      "units_overdue",
+      "suspense_count",
+      "pending_claims",
+      "pending_approvals",
+      "open_tickets",
+      "tickets_sla_breached",
+      "unread_alerts",
+      "collection_trend"
+    ]
+  },
+  "Alert": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "severity": {
+        "type": "string",
+        "enum": [
+          "info",
+          "warning",
+          "critical"
+        ]
+      },
+      "message_key": {
+        "type": "string"
+      },
+      "link": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "code",
+      "severity",
+      "message_key"
+    ]
+  },
+  "TrendPoint": {
+    "type": "object",
+    "properties": {
+      "period": {
+        "type": "string"
+      },
+      "billed_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "collected_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "period",
+      "billed_paise",
+      "collected_paise"
+    ]
+  },
+  "Block": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "name": {
+        "type": "string"
+      },
+      "floors": {
+        "type": "integer",
+        "nullable": true
+      },
+      "sort_order": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "name",
+      "sort_order"
+    ]
+  },
+  "BlockCreate": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "floors": {
+        "type": "integer",
+        "nullable": true
+      },
+      "sort_order": {
+        "type": "integer",
+        "nullable": true
+      }
+    },
+    "required": [
+      "name"
+    ]
+  },
+  "BlockUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "floors": {
+        "type": "integer",
+        "nullable": true
+      },
+      "sort_order": {
+        "type": "integer",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "Unit": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "block_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "block_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "floor": {
+        "type": "integer",
+        "nullable": true
+      },
+      "unit_type": {
+        "type": "string",
+        "enum": [
+          "flat",
+          "villa",
+          "plot",
+          "shop",
+          "office",
+          "other"
+        ]
+      },
+      "bhk": {
+        "type": "integer",
+        "nullable": true
+      },
+      "carpet_area_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "super_built_up_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "plot_area_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "built_status": {
+        "type": "string",
+        "enum": [
+          "vacant_plot",
+          "under_construction",
+          "built"
+        ],
+        "nullable": true
+      },
+      "occupancy": {
+        "type": "string",
+        "enum": [
+          "occupied",
+          "vacant",
+          "rented",
+          "renovation"
+        ]
+      },
+      "parking_count": {
+        "type": "integer"
+      },
+      "owner_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "billing_contact_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "archived_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "unit_no",
+      "unit_type",
+      "occupancy",
+      "parking_count",
+      "outstanding_paise"
+    ]
+  },
+  "UnitCreate": {
+    "type": "object",
+    "properties": {
+      "block_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "floor": {
+        "type": "integer",
+        "nullable": true
+      },
+      "unit_type": {
+        "type": "string",
+        "enum": [
+          "flat",
+          "villa",
+          "plot",
+          "shop",
+          "office",
+          "other"
+        ]
+      },
+      "bhk": {
+        "type": "integer",
+        "nullable": true
+      },
+      "carpet_area_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "super_built_up_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "plot_area_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "built_status": {
+        "type": "string",
+        "enum": [
+          "vacant_plot",
+          "under_construction",
+          "built"
+        ],
+        "nullable": true
+      },
+      "occupancy": {
+        "type": "string",
+        "enum": [
+          "occupied",
+          "vacant",
+          "rented",
+          "renovation"
+        ]
+      },
+      "parking_count": {
+        "type": "integer",
+        "nullable": true
+      }
+    },
+    "required": [
+      "unit_no",
+      "unit_type",
+      "occupancy"
+    ]
+  },
+  "UnitUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "block_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "unit_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "floor": {
+        "type": "integer",
+        "nullable": true
+      },
+      "bhk": {
+        "type": "integer",
+        "nullable": true
+      },
+      "carpet_area_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "super_built_up_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "plot_area_sqft": {
+        "type": "string",
+        "nullable": true
+      },
+      "built_status": {
+        "type": "string",
+        "enum": [
+          "vacant_plot",
+          "under_construction",
+          "built"
+        ],
+        "nullable": true
+      },
+      "occupancy": {
+        "type": "string",
+        "enum": [
+          "occupied",
+          "vacant",
+          "rented",
+          "renovation"
+        ],
+        "nullable": true
+      },
+      "parking_count": {
+        "type": "integer",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "Person": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "full_name": {
+        "type": "string"
+      },
+      "phone_e164": {
+        "type": "string",
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "preferred_language": {
+        "type": "string"
+      },
+      "directory_visibility": {
+        "type": "string",
+        "enum": [
+          "all",
+          "committee",
+          "block_rep",
+          "hidden"
+        ]
+      },
+      "has_login": {
+        "type": "boolean"
+      },
+      "units": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PersonUnit"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "full_name",
+      "preferred_language",
+      "directory_visibility",
+      "has_login",
+      "units"
+    ]
+  },
+  "PersonUnit": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "co_owner",
+          "tenant",
+          "occupant"
+        ]
+      },
+      "is_billing_contact": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "unit_id",
+      "unit_no",
+      "kind",
+      "is_billing_contact"
+    ]
+  },
+  "PersonCreate": {
+    "type": "object",
+    "properties": {
+      "full_name": {
+        "type": "string"
+      },
+      "phone_e164": {
+        "type": "string",
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "preferred_language": {
+        "type": "string",
+        "nullable": true
+      },
+      "directory_visibility": {
+        "type": "string",
+        "enum": [
+          "all",
+          "committee",
+          "block_rep",
+          "hidden"
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "full_name"
+    ]
+  },
+  "PersonUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "full_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "phone_e164": {
+        "type": "string",
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "preferred_language": {
+        "type": "string",
+        "nullable": true
+      },
+      "directory_visibility": {
+        "type": "string",
+        "enum": [
+          "all",
+          "committee",
+          "block_rep",
+          "hidden"
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "UnitMembership": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "person_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "person_name": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "co_owner",
+          "tenant",
+          "occupant"
+        ]
+      },
+      "is_primary_owner": {
+        "type": "boolean"
+      },
+      "is_billing_contact": {
+        "type": "boolean"
+      },
+      "valid_from": {
+        "type": "string",
+        "format": "date"
+      },
+      "valid_to": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "unit_id",
+      "person_id",
+      "person_name",
+      "kind",
+      "is_primary_owner",
+      "is_billing_contact",
+      "valid_from"
+    ]
+  },
+  "UnitMembershipCreate": {
+    "type": "object",
+    "properties": {
+      "person_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "co_owner",
+          "tenant",
+          "occupant"
+        ]
+      },
+      "is_primary_owner": {
+        "type": "boolean"
+      },
+      "is_billing_contact": {
+        "type": "boolean"
+      },
+      "valid_from": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    "required": [
+      "person_id",
+      "kind",
+      "is_primary_owner",
+      "is_billing_contact",
+      "valid_from"
+    ]
+  },
+  "EndMembership": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "valid_to": {
+        "type": "string",
+        "format": "date"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "version",
+      "valid_to",
+      "reason"
+    ]
+  },
+  "Vehicle": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "plate_no": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "car",
+          "two_wheeler",
+          "other"
+        ]
+      },
+      "sticker_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "removed"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "unit_id",
+      "plate_no",
+      "kind",
+      "status"
+    ]
+  },
+  "VehicleCreate": {
+    "type": "object",
+    "properties": {
+      "plate_no": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "car",
+          "two_wheeler",
+          "other"
+        ]
+      },
+      "sticker_no": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "plate_no",
+      "kind"
+    ]
+  },
+  "FileUploadRequest": {
+    "type": "object",
+    "properties": {
+      "purpose": {
+        "type": "string"
+      },
+      "content_type": {
+        "type": "string"
+      },
+      "size_bytes": {
+        "type": "integer"
+      },
+      "filename": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "purpose",
+      "content_type",
+      "size_bytes",
+      "filename"
+    ]
+  },
+  "FileUploadSlot": {
+    "type": "object",
+    "properties": {
+      "file_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "upload_url": {
+        "type": "string"
+      },
+      "upload_headers": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "file_id",
+      "upload_url",
+      "upload_headers",
+      "expires_at"
+    ]
+  },
+  "FileInfo": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "scanning",
+          "ready",
+          "rejected"
+        ]
+      },
+      "content_type": {
+        "type": "string"
+      },
+      "size_bytes": {
+        "type": "integer"
+      },
+      "download_url": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "status",
+      "content_type",
+      "size_bytes"
+    ]
+  },
+  "ImportCreate": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "units",
+          "residents",
+          "opening_balances",
+          "vendors",
+          "vehicles"
+        ]
+      },
+      "file_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "dry_run": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "kind",
+      "file_id",
+      "dry_run"
+    ]
+  },
+  "ImportJob": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "uploaded",
+          "validating",
+          "validated",
+          "failed",
+          "committing",
+          "completed"
+        ]
+      },
+      "dry_run": {
+        "type": "boolean"
+      },
+      "row_count": {
+        "type": "integer",
+        "nullable": true
+      },
+      "error_count": {
+        "type": "integer",
+        "nullable": true
+      },
+      "errors": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImportError"
+        }
+      },
+      "error_report_file_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "status",
+      "dry_run",
+      "errors",
+      "created_at"
+    ]
+  },
+  "ImportError": {
+    "type": "object",
+    "properties": {
+      "row": {
+        "type": "integer"
+      },
+      "column": {
+        "type": "string",
+        "nullable": true
+      },
+      "code": {
+        "type": "string"
+      },
+      "message_key": {
+        "type": "string"
+      },
+      "value": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "row",
+      "code",
+      "message_key"
+    ]
+  },
+  "Invitation": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "phone_e164": {
+        "type": "string"
+      },
+      "role_key": {
+        "type": "string"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "accepted_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "phone_e164",
+      "role_key",
+      "expires_at"
+    ]
+  },
+  "InvitationCreate": {
+    "type": "object",
+    "properties": {
+      "phone_e164": {
+        "type": "string"
+      },
+      "role_key": {
+        "type": "string"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "person_name": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "phone_e164",
+      "role_key"
+    ]
+  },
+  "JoinCreate": {
+    "type": "object",
+    "properties": {
+      "invite_token": {
+        "type": "string",
+        "nullable": true
+      },
+      "society_code": {
+        "type": "string",
+        "nullable": true
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "claimed_kind": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "co_owner",
+          "tenant",
+          "occupant"
+        ]
+      },
+      "full_name": {
+        "type": "string"
+      },
+      "proof_file_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "unit_no",
+      "claimed_kind",
+      "full_name"
+    ]
+  },
+  "JoinRequest": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "user_name": {
+        "type": "string"
+      },
+      "phone_e164": {
+        "type": "string"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "claimed_kind": {
+        "type": "string"
+      },
+      "proof_file_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "rejected",
+          "expired"
+        ]
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "user_name",
+      "phone_e164",
+      "unit_id",
+      "unit_no",
+      "claimed_kind",
+      "status",
+      "created_at"
+    ]
+  },
+  "Decision": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer",
+        "nullable": true
+      },
+      "reason": {
+        "type": "string",
+        "nullable": true
+      }
+    }
+  },
+  "Role": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "key": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "is_system": {
+        "type": "boolean"
+      },
+      "requires_mfa": {
+        "type": "boolean"
+      },
+      "capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "version": {
+        "type": "integer"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "society",
+          "block"
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "key",
+      "name",
+      "is_system",
+      "requires_mfa",
+      "capabilities",
+      "version"
+    ]
+  },
+  "RoleCreate": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "society",
+          "block"
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "key",
+      "name",
+      "capabilities"
+    ]
+  },
+  "RoleUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "Member": {
+    "type": "object",
+    "properties": {
+      "membership_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "user_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "display_name": {
+        "type": "string"
+      },
+      "phone_e164": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RoleAssignment"
+        }
+      },
+      "units": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "status": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "membership_id",
+      "user_id",
+      "display_name",
+      "phone_e164",
+      "roles",
+      "units",
+      "status"
+    ]
+  },
+  "RoleAssignment": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "role_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "role_key": {
+        "type": "string"
+      },
+      "valid_from": {
+        "type": "string",
+        "format": "date"
+      },
+      "valid_to": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "delegated_by": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "pending_mfa",
+          "pending_activation",
+          "active",
+          "ended"
+        ]
+      },
+      "block_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "role_id",
+      "role_key",
+      "valid_from",
+      "status"
+    ]
+  },
+  "RecoveryRequestCreate": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "mfa_reset",
+          "role_transfer"
+        ]
+      },
+      "subject_membership_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "new_user_phone_e164": {
+        "type": "string",
+        "nullable": true
+      },
+      "reason": {
+        "type": "string"
+      },
+      "evidence_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "kind",
+      "subject_membership_id",
+      "reason"
+    ]
+  },
+  "PlatformRecoveryCaseCreate": {
+    "type": "object",
+    "properties": {
+      "society_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "mfa_reset",
+          "admin_restore",
+          "role_transfer"
+        ]
+      },
+      "subject_user_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "new_user_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "reason": {
+        "type": "string"
+      },
+      "evidence_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "required": [
+      "society_id",
+      "kind",
+      "subject_user_id",
+      "reason",
+      "evidence_file_ids"
+    ]
+  },
+  "RecoveryRequest": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "society_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "mfa_reset",
+          "admin_restore",
+          "role_transfer"
+        ]
+      },
+      "subject_name": {
+        "type": "string"
+      },
+      "new_user_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "path": {
+        "type": "string",
+        "enum": [
+          "two_officers",
+          "officer_and_platform",
+          "platform"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "cooling_off",
+          "completed",
+          "cancelled",
+          "escalated",
+          "rejected",
+          "expired"
+        ]
+      },
+      "approvals": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ApprovalRecord"
+        }
+      },
+      "approvals_needed": {
+        "type": "integer"
+      },
+      "risk": {
+        "type": "string",
+        "enum": [
+          "low",
+          "high"
+        ]
+      },
+      "attestations_required": {
+        "type": "integer"
+      },
+      "attestations_count": {
+        "type": "integer"
+      },
+      "platform_verified": {
+        "type": "boolean"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "cooling_off_ends_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "requested_by_name": {
+        "type": "string"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "version": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "society_id",
+      "kind",
+      "subject_name",
+      "path",
+      "status",
+      "approvals",
+      "approvals_needed",
+      "risk",
+      "attestations_required",
+      "attestations_count",
+      "platform_verified",
+      "expires_at",
+      "requested_by_name",
+      "created_at",
+      "version"
+    ]
+  },
+  "RoleAssign": {
+    "type": "object",
+    "properties": {
+      "role_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "valid_from": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "valid_to": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "block_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "role_id"
+    ]
+  },
+  "RoleAssignBlocks": {
+    "type": "object",
+    "properties": {
+      "add_block_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      },
+      "end_block_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    }
+  },
+  "AuditEvent": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "integer"
+      },
+      "occurred_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "actor_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "actor_role_key": {
+        "type": "string",
+        "nullable": true
+      },
+      "action": {
+        "type": "string"
+      },
+      "object_type": {
+        "type": "string"
+      },
+      "object_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "reason": {
+        "type": "string",
+        "nullable": true
+      },
+      "before": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "after": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "via_support": {
+        "type": "boolean"
+      },
+      "request_id": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "occurred_at",
+      "action",
+      "object_type",
+      "via_support"
+    ]
+  },
+  "Entitlements": {
+    "type": "object",
+    "properties": {
+      "plan": {
+        "type": "string"
+      },
+      "community_type": {
+        "type": "string"
+      },
+      "modules": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "features": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntitlementFeature"
+        }
+      },
+      "addons": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Addon"
+        }
+      },
+      "limits": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "required": [
+      "plan",
+      "community_type",
+      "modules",
+      "features",
+      "addons",
+      "limits"
+    ]
+  },
+  "EntitlementFeature": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "module": {
+        "type": "string"
+      },
+      "enabled": {
+        "type": "boolean"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "core",
+          "platform_off",
+          "rollout",
+          "plan",
+          "addon",
+          "trial",
+          "preset",
+          "default",
+          "owner_override",
+          "committee"
+        ]
+      },
+      "blocked_by": {
+        "type": "string",
+        "nullable": true
+      },
+      "self_service": {
+        "type": "boolean"
+      },
+      "scheduled_change": {
+        "$ref": "#/components/schemas/ScheduledChange"
+      },
+      "expires_on": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      }
+    },
+    "required": [
+      "key",
+      "module",
+      "enabled",
+      "source",
+      "self_service"
+    ]
+  },
+  "ScheduledChange": {
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      },
+      "effective_from": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "enabled",
+      "effective_from"
+    ]
+  },
+  "Addon": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "feature_key": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "trial",
+          "active",
+          "ended",
+          "cancelled"
+        ]
+      },
+      "price_per_unit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "trial_ends_on": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "started_on": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    "required": [
+      "id",
+      "feature_key",
+      "status",
+      "price_per_unit_paise",
+      "started_on"
+    ]
+  },
+  "CommitteeFeatureSwitch": {
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "preview_token": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "enabled",
+      "reason",
+      "preview_token"
+    ]
+  },
+  "FeaturePreviewRequest": {
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      },
+      "effective_from": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "society_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "enabled"
+    ]
+  },
+  "FeatureImpact": {
+    "type": "object",
+    "properties": {
+      "preview_token": {
+        "type": "string"
+      },
+      "feature_key": {
+        "type": "string"
+      },
+      "enabled": {
+        "type": "boolean"
+      },
+      "changes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FeatureImpactChange"
+        }
+      },
+      "communities_affected": {
+        "type": "integer"
+      },
+      "active_users_30d": {
+        "type": "integer"
+      },
+      "effective_from": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "blocked": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FeatureImpactBlock"
+        }
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "preview_token",
+      "feature_key",
+      "enabled",
+      "changes",
+      "communities_affected",
+      "active_users_30d",
+      "effective_from",
+      "blocked",
+      "expires_at"
+    ]
+  },
+  "FeatureImpactChange": {
+    "type": "object",
+    "properties": {
+      "feature_key": {
+        "type": "string"
+      },
+      "from_enabled": {
+        "type": "boolean"
+      },
+      "to_enabled": {
+        "type": "boolean"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "feature_key",
+      "from_enabled",
+      "to_enabled",
+      "reason"
+    ]
+  },
+  "FeatureImpactBlock": {
+    "type": "object",
+    "properties": {
+      "feature_key": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string",
+        "enum": [
+          "core",
+          "not_self_service",
+          "beyond_plan",
+          "platform_off"
+        ]
+      }
+    },
+    "required": [
+      "feature_key",
+      "reason"
+    ]
+  },
+  "FeatureRequestCreate": {
+    "type": "object",
+    "properties": {
+      "feature_key": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "feature_key"
+    ]
+  },
+  "FeatureRequest": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "society_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "society_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "feature_key": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "contacted",
+          "granted",
+          "declined"
+        ]
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "society_id",
+      "feature_key",
+      "status",
+      "created_at"
+    ]
+  },
+  "PlatformFeature": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "module": {
+        "type": "string"
+      },
+      "wave": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off",
+          "rollout"
+        ]
+      },
+      "rollout_society_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "societies_enabled": {
+        "type": "integer"
+      },
+      "societies_using_30d": {
+        "type": "integer"
+      },
+      "reason": {
+        "type": "string",
+        "nullable": true
+      },
+      "updated_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    },
+    "required": [
+      "key",
+      "module",
+      "wave",
+      "state",
+      "rollout_society_ids",
+      "societies_enabled",
+      "societies_using_30d"
+    ]
+  },
+  "PlatformFeatureUpdate": {
+    "type": "object",
+    "properties": {
+      "state": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off",
+          "rollout"
+        ]
+      },
+      "rollout_society_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      },
+      "reason": {
+        "type": "string"
+      },
+      "preview_token": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "state",
+      "reason",
+      "preview_token"
+    ]
+  },
+  "SocietyFeatureOverride": {
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "effective_from": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "expires_on": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "preview_token": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "enabled",
+      "reason",
+      "preview_token"
+    ]
+  },
+  "BulkFeatureChange": {
+    "type": "object",
+    "properties": {
+      "society_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "enabled": {
+        "type": "boolean"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "effective_from": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "expires_on": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "preview_token": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "society_ids",
+      "enabled",
+      "reason",
+      "preview_token"
+    ]
+  },
+  "BulkResult": {
+    "type": "object",
+    "properties": {
+      "requested": {
+        "type": "integer"
+      },
+      "applied": {
+        "type": "integer"
+      },
+      "skipped": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BulkSkip"
+        }
+      }
+    },
+    "required": [
+      "requested",
+      "applied",
+      "skipped"
+    ]
+  },
+  "BulkSkip": {
+    "type": "object",
+    "properties": {
+      "society_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "society_id",
+      "reason"
+    ]
+  },
+  "CommunityTypeChange": {
+    "type": "object",
+    "properties": {
+      "community_type": {
+        "type": "string"
+      },
+      "reapply_defaults": {
+        "type": "boolean"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "community_type",
+      "reapply_defaults",
+      "reason"
+    ]
+  },
+  "AddonCreate": {
+    "type": "object",
+    "properties": {
+      "feature_key": {
+        "type": "string"
+      },
+      "trial": {
+        "type": "boolean"
+      },
+      "price_per_unit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      }
+    },
+    "required": [
+      "feature_key",
+      "trial"
+    ]
+  },
+  "Preset": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "unit_types": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "default_billing_basis": {
+        "type": "string"
+      },
+      "features_on": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "features_off": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "societies": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "code",
+      "label",
+      "description",
+      "unit_types",
+      "default_billing_basis",
+      "features_on",
+      "features_off",
+      "societies"
+    ]
+  },
+  "Subscription": {
+    "type": "object",
+    "properties": {
+      "plan": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "price_per_unit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "minimum_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "billable_units": {
+        "type": "integer"
+      },
+      "trial_ends_on": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "current_period_end": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      }
+    },
+    "required": [
+      "plan",
+      "status",
+      "price_per_unit_paise",
+      "minimum_paise",
+      "billable_units"
+    ]
+  },
+  "PlatformInvoice": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "number": {
+        "type": "string"
+      },
+      "period_start": {
+        "type": "string",
+        "format": "date"
+      },
+      "period_end": {
+        "type": "string",
+        "format": "date"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "gst_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "status": {
+        "type": "string"
+      },
+      "due_date": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    "required": [
+      "id",
+      "number",
+      "period_start",
+      "period_end",
+      "amount_paise",
+      "gst_paise",
+      "status",
+      "due_date"
+    ]
+  },
+  "DataRequestCreate": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "access",
+          "correction",
+          "erasure",
+          "grievance"
+        ]
+      },
+      "details": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "details"
+    ]
+  },
+  "DataRequest": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "details": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "received",
+          "in_review",
+          "completed",
+          "refused"
+        ]
+      },
+      "due_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "outcome": {
+        "type": "string",
+        "nullable": true
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "requester_name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "details",
+      "status",
+      "due_on",
+      "created_at",
+      "requester_name"
+    ]
+  },
+  "Consent": {
+    "type": "object",
+    "properties": {
+      "purpose": {
+        "type": "string"
+      },
+      "granted": {
+        "type": "boolean"
+      },
+      "policy_version": {
+        "type": "string"
+      },
+      "recorded_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "purpose",
+      "granted",
+      "policy_version",
+      "recorded_at"
+    ]
+  },
+  "ConsentUpdate": {
+    "type": "object",
+    "properties": {
+      "purpose": {
+        "type": "string"
+      },
+      "granted": {
+        "type": "boolean"
+      },
+      "policy_version": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "purpose",
+      "granted",
+      "policy_version"
+    ]
+  },
+  "DirectoryEntry": {
+    "type": "object",
+    "properties": {
+      "unit_no": {
+        "type": "string"
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "phone_e164": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "unit_no",
+      "names"
+    ]
+  },
+  "Account": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "asset",
+          "liability",
+          "fund",
+          "income",
+          "expense"
+        ]
+      },
+      "is_system": {
+        "type": "boolean"
+      },
+      "is_active": {
+        "type": "boolean"
+      },
+      "balance_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "code",
+      "name",
+      "type",
+      "is_system",
+      "is_active",
+      "balance_paise"
+    ]
+  },
+  "AccountCreate": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "asset",
+          "liability",
+          "fund",
+          "income",
+          "expense"
+        ]
+      },
+      "parent_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "code",
+      "name",
+      "type"
+    ]
+  },
+  "AccountUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "is_active": {
+        "type": "boolean",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "BankAccount": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "account_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "bank_name": {
+        "type": "string"
+      },
+      "account_no_last4": {
+        "type": "string"
+      },
+      "ifsc": {
+        "type": "string",
+        "nullable": true
+      },
+      "upi_vpa": {
+        "type": "string",
+        "nullable": true
+      },
+      "upi_payee_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "upi_vpa_kind": {
+        "type": "string",
+        "enum": [
+          "merchant",
+          "personal"
+        ],
+        "nullable": true
+      },
+      "upi_confirmation": {
+        "type": "string",
+        "enum": [
+          "statement",
+          "bank_api"
+        ]
+      },
+      "is_default": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "account_id",
+      "bank_name",
+      "account_no_last4",
+      "upi_confirmation",
+      "is_default"
+    ]
+  },
+  "BankAccountCreate": {
+    "type": "object",
+    "properties": {
+      "bank_name": {
+        "type": "string"
+      },
+      "account_no": {
+        "type": "string"
+      },
+      "ifsc": {
+        "type": "string",
+        "nullable": true
+      },
+      "upi_vpa": {
+        "type": "string",
+        "nullable": true
+      },
+      "upi_payee_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "upi_vpa_kind": {
+        "type": "string",
+        "enum": [
+          "merchant",
+          "personal"
+        ],
+        "nullable": true
+      },
+      "is_default": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "bank_name",
+      "account_no",
+      "is_default"
+    ]
+  },
+  "OpeningLine": {
+    "type": "object",
+    "properties": {
+      "category": {
+        "type": "string",
+        "enum": [
+          "unit_dues",
+          "unit_advance",
+          "bank",
+          "cash",
+          "fund",
+          "vendor_payable",
+          "other"
+        ]
+      },
+      "account_code": {
+        "type": "string",
+        "nullable": true
+      },
+      "unit_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "vendor_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "category",
+      "amount_paise"
+    ]
+  },
+  "OpeningBatch": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "as_of_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OpeningLine"
+        }
+      },
+      "balancing_paise": {
+        "type": "integer",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "validated",
+          "confirmed",
+          "locked"
+        ]
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "confirmed_by": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "as_of_date",
+      "lines",
+      "status",
+      "warnings",
+      "confirmed_by"
+    ]
+  },
+  "OpeningBatchCreate": {
+    "type": "object",
+    "properties": {
+      "as_of_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OpeningLine"
+        },
+        "nullable": true
+      },
+      "import_file_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "as_of_date"
+    ]
+  },
+  "OpeningBatchUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "as_of_date": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OpeningLine"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "ChargeHead": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "account_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "account_code": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "income",
+          "fund"
+        ]
+      },
+      "settlement_rank": {
+        "type": "integer"
+      },
+      "tax_rate_bp": {
+        "type": "integer"
+      },
+      "is_active": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "code",
+      "name",
+      "account_id",
+      "account_code",
+      "kind",
+      "settlement_rank",
+      "tax_rate_bp",
+      "is_active"
+    ]
+  },
+  "ChargeHeadCreate": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "account_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "income",
+          "fund"
+        ]
+      },
+      "settlement_rank": {
+        "type": "integer",
+        "nullable": true
+      },
+      "tax_rate_bp": {
+        "type": "integer",
+        "nullable": true
+      }
+    },
+    "required": [
+      "code",
+      "name",
+      "account_id",
+      "kind"
+    ]
+  },
+  "ChargeHeadUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "account_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "settlement_rank": {
+        "type": "integer",
+        "nullable": true
+      },
+      "tax_rate_bp": {
+        "type": "integer",
+        "nullable": true
+      },
+      "is_active": {
+        "type": "boolean",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "PolicyComponent": {
+    "type": "object",
+    "properties": {
+      "charge_head_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "per_unit_rate",
+          "pool"
+        ]
+      },
+      "rate": {
+        "type": "integer",
+        "nullable": true
+      },
+      "pool_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "basis": {
+        "type": "string",
+        "enum": [
+          "flat",
+          "carpet_area",
+          "super_built_up_area",
+          "plot_area",
+          "bhk_table",
+          "manual_weight"
+        ]
+      },
+      "bhk_table": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "manual_weights": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "eligibility": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "multipliers": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Multiplier"
+        },
+        "nullable": true
+      },
+      "min_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "max_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "rounding": {
+        "type": "string",
+        "enum": [
+          "paisa",
+          "rupee"
+        ]
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "charge_head_id",
+      "kind",
+      "basis",
+      "rounding",
+      "label"
+    ]
+  },
+  "Multiplier": {
+    "type": "object",
+    "properties": {
+      "condition": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "factor_bp": {
+        "type": "integer"
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "condition",
+      "factor_bp",
+      "label"
+    ]
+  },
+  "BillingPolicy": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "name": {
+        "type": "string"
+      },
+      "frequency": {
+        "type": "string",
+        "enum": [
+          "monthly",
+          "quarterly",
+          "half_yearly",
+          "yearly"
+        ]
+      },
+      "is_active": {
+        "type": "boolean"
+      },
+      "latest_version": {
+        "$ref": "#/components/schemas/PolicyVersion"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "frequency",
+      "is_active"
+    ]
+  },
+  "BillingPolicyCreate": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "frequency": {
+        "type": "string",
+        "enum": [
+          "monthly",
+          "quarterly",
+          "half_yearly",
+          "yearly"
+        ]
+      },
+      "template": {
+        "type": "string",
+        "enum": [
+          "flat_rate",
+          "per_sqft",
+          "by_bhk",
+          "share_equal",
+          "share_by_area",
+          "mixed"
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "name",
+      "frequency"
+    ]
+  },
+  "PolicyVersion": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "policy_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version_no": {
+        "type": "integer"
+      },
+      "effective_from": {
+        "type": "string",
+        "format": "date"
+      },
+      "components": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PolicyComponent"
+        }
+      },
+      "frozen_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "policy_id",
+      "version_no",
+      "effective_from",
+      "components",
+      "created_at"
+    ]
+  },
+  "PolicyVersionCreate": {
+    "type": "object",
+    "properties": {
+      "effective_from": {
+        "type": "string",
+        "format": "date"
+      },
+      "components": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PolicyComponent"
+        }
+      }
+    },
+    "required": [
+      "effective_from",
+      "components"
+    ]
+  },
+  "SimulateRequest": {
+    "type": "object",
+    "properties": {
+      "period_start": {
+        "type": "string",
+        "format": "date"
+      },
+      "compare_with_version_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "override_components": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PolicyComponent"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "period_start"
+    ]
+  },
+  "SimulationRow": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "current_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "proposed_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "difference_paise": {
+        "type": "integer",
+        "nullable": true
+      },
+      "difference_bp": {
+        "type": "integer",
+        "nullable": true
+      }
+    },
+    "required": [
+      "unit_id",
+      "unit_no",
+      "current_paise"
+    ]
+  },
+  "SimulationResult": {
+    "type": "object",
+    "properties": {
+      "rows": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SimulationRow"
+        }
+      },
+      "total_current_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "total_proposed_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      }
+    },
+    "required": [
+      "rows",
+      "total_current_paise"
+    ]
+  },
+  "BillingRun": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "policy_version_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "period_start": {
+        "type": "string",
+        "format": "date"
+      },
+      "period_end": {
+        "type": "string",
+        "format": "date"
+      },
+      "issue_date": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "due_date": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "computing",
+          "failed",
+          "preview",
+          "pending_approval",
+          "approved",
+          "publishing",
+          "published",
+          "superseded",
+          "cancelled"
+        ]
+      },
+      "unit_count": {
+        "type": "integer",
+        "nullable": true
+      },
+      "total_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "created_by_name": {
+        "type": "string"
+      },
+      "approved_by_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "approved_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "published_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "supersedes_run_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "failure_reason": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "policy_version_id",
+      "period_start",
+      "period_end",
+      "status",
+      "created_by_name"
+    ]
+  },
+  "BillingRunCreate": {
+    "type": "object",
+    "properties": {
+      "policy_version_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "period_start": {
+        "type": "string",
+        "format": "date"
+      },
+      "period_end": {
+        "type": "string",
+        "format": "date"
+      },
+      "issue_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "supersedes_run_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "policy_version_id",
+      "period_start",
+      "period_end",
+      "issue_date"
+    ]
+  },
+  "RunResultRow": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "billing_party_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RunResultLine"
+        }
+      },
+      "total_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "unit_id",
+      "unit_no",
+      "lines",
+      "total_paise"
+    ]
+  },
+  "RunResultLine": {
+    "type": "object",
+    "properties": {
+      "charge_head_code": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "explanation": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "charge_head_code",
+      "label",
+      "amount_paise",
+      "explanation"
+    ]
+  },
+  "RunDiffRow": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "previous_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "current_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "difference_paise": {
+        "type": "integer"
+      },
+      "reasons": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "unit_id",
+      "unit_no",
+      "current_paise",
+      "difference_paise",
+      "reasons"
+    ]
+  },
+  "Invoice": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "number": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "regular",
+          "late_fee",
+          "one_off"
+        ]
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "billing_party_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "period_start": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "period_end": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "issue_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "due_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "total_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "issued",
+          "partly_paid",
+          "paid",
+          "cancelled"
+        ]
+      },
+      "disputed": {
+        "type": "boolean"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/InvoiceLine"
+        }
+      },
+      "pdf_file_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "run_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "number",
+      "kind",
+      "unit_id",
+      "unit_no",
+      "issue_date",
+      "due_date",
+      "total_paise",
+      "outstanding_paise",
+      "status",
+      "disputed",
+      "lines"
+    ]
+  },
+  "InvoiceLine": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "charge_head_code": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "tax_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "explanation": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "charge_head_code",
+      "description",
+      "amount_paise",
+      "tax_paise",
+      "outstanding_paise"
+    ]
+  },
+  "OneOffInvoiceCreate": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "charge_head_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "description": {
+        "type": "string"
+      },
+      "issue_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "due_date": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    "required": [
+      "unit_id",
+      "charge_head_id",
+      "amount_paise",
+      "description",
+      "issue_date",
+      "due_date"
+    ]
+  },
+  "AdjustmentLineIn": {
+    "type": "object",
+    "properties": {
+      "invoice_line_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "invoice_line_id",
+      "amount_paise"
+    ]
+  },
+  "Adjustment": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "credit_note",
+          "debit_adjustment",
+          "waiver"
+        ]
+      },
+      "number": {
+        "type": "string",
+        "nullable": true
+      },
+      "invoice_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "invoice_number": {
+        "type": "string"
+      },
+      "reason_code": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "total_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AdjustmentLineIn"
+        }
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "pending_approval",
+          "approved",
+          "rejected"
+        ]
+      },
+      "created_by_name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "kind",
+      "invoice_id",
+      "invoice_number",
+      "reason_code",
+      "reason",
+      "total_paise",
+      "lines",
+      "status",
+      "created_by_name"
+    ]
+  },
+  "AdjustmentCreate": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "credit_note",
+          "debit_adjustment",
+          "waiver"
+        ]
+      },
+      "invoice_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "reason_code": {
+        "type": "string",
+        "enum": [
+          "waiver_committee",
+          "billing_error",
+          "dispute_settled",
+          "duplicate",
+          "other"
+        ]
+      },
+      "reason": {
+        "type": "string"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AdjustmentLineIn"
+        }
+      }
+    },
+    "required": [
+      "kind",
+      "invoice_id",
+      "reason_code",
+      "reason",
+      "lines"
+    ]
+  },
+  "Payment": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "received_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "method": {
+        "type": "string"
+      },
+      "verification_method": {
+        "type": "string"
+      },
+      "verified_by_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "verified_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "unallocated_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "verified",
+          "partly_allocated",
+          "allocated",
+          "reversed"
+        ]
+      },
+      "allocations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Allocation"
+        }
+      },
+      "receipt_number": {
+        "type": "string",
+        "nullable": true
+      },
+      "receipt_file_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "claim_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "unit_id",
+      "unit_no",
+      "amount_paise",
+      "received_on",
+      "method",
+      "verification_method",
+      "verified_at",
+      "unallocated_paise",
+      "status",
+      "allocations"
+    ]
+  },
+  "Allocation": {
+    "type": "object",
+    "properties": {
+      "invoice_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "invoice_number": {
+        "type": "string"
+      },
+      "invoice_line_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "charge_head_code": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "settlement_rule": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "invoice_id",
+      "invoice_number",
+      "invoice_line_id",
+      "charge_head_code",
+      "amount_paise",
+      "settlement_rule"
+    ]
+  },
+  "OfflinePaymentCreate": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "received_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "method": {
+        "type": "string",
+        "enum": [
+          "cash",
+          "cheque",
+          "neft",
+          "imps",
+          "upi",
+          "other"
+        ]
+      },
+      "reference": {
+        "type": "string",
+        "nullable": true
+      },
+      "bank_account_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "cheque": {
+        "$ref": "#/components/schemas/ChequeIn"
+      },
+      "invoice_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "unit_id",
+      "amount_paise",
+      "received_on",
+      "method"
+    ]
+  },
+  "ChequeIn": {
+    "type": "object",
+    "properties": {
+      "cheque_no": {
+        "type": "string"
+      },
+      "bank_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "cheque_date": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    "required": [
+      "cheque_no",
+      "cheque_date"
+    ]
+  },
+  "ManualAllocate": {
+    "type": "object",
+    "properties": {
+      "allocations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AllocationIn"
+        }
+      }
+    },
+    "required": [
+      "allocations"
+    ]
+  },
+  "AllocationIn": {
+    "type": "object",
+    "properties": {
+      "invoice_line_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "invoice_line_id",
+      "amount_paise"
+    ]
+  },
+  "Reverse": {
+    "type": "object",
+    "properties": {
+      "reason_code": {
+        "type": "string",
+        "enum": [
+          "bounce",
+          "refund",
+          "chargeback",
+          "error"
+        ]
+      },
+      "reason": {
+        "type": "string"
+      },
+      "bounce_charge_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      }
+    },
+    "required": [
+      "reason_code",
+      "reason"
+    ]
+  },
+  "PaymentClaim": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "paid_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "method": {
+        "type": "string"
+      },
+      "reference": {
+        "type": "string",
+        "nullable": true
+      },
+      "invoice_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "awaiting_verification",
+          "matched",
+          "verified",
+          "rejected",
+          "withdrawn"
+        ]
+      },
+      "status_label_key": {
+        "type": "string"
+      },
+      "matched_statement_line_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "payment_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "reject_reason": {
+        "type": "string",
+        "nullable": true
+      },
+      "created_by_name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "unit_id",
+      "unit_no",
+      "amount_paise",
+      "paid_on",
+      "method",
+      "invoice_ids",
+      "attachment_file_ids",
+      "status",
+      "status_label_key",
+      "created_by_name"
+    ]
+  },
+  "PaymentClaimCreate": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "paid_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "method": {
+        "type": "string",
+        "enum": [
+          "upi",
+          "neft",
+          "imps",
+          "rtgs",
+          "cheque",
+          "cash",
+          "other"
+        ]
+      },
+      "reference": {
+        "type": "string",
+        "nullable": true
+      },
+      "invoice_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "unit_id",
+      "amount_paise",
+      "paid_on",
+      "method"
+    ]
+  },
+  "ClaimVerify": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "statement_line_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "bank_account_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "received_on": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "Cheque": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "cheque_no": {
+        "type": "string"
+      },
+      "bank_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "cheque_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "received",
+          "deposited",
+          "cleared",
+          "bounced"
+        ]
+      },
+      "version": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "unit_id",
+      "unit_no",
+      "cheque_no",
+      "amount_paise",
+      "cheque_date",
+      "status",
+      "version"
+    ]
+  },
+  "PaymentOrderCreate": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "invoice_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      }
+    },
+    "required": [
+      "unit_id"
+    ]
+  },
+  "PaymentOrder": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "provider": {
+        "type": "string"
+      },
+      "checkout": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "amount_paise",
+      "provider",
+      "checkout",
+      "expires_at"
+    ]
+  },
+  "PublicPayPage": {
+    "type": "object",
+    "properties": {
+      "society_name": {
+        "type": "string"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "payer_first_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "invoices": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PublicInvoice"
+        }
+      },
+      "total_due_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "methods": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "language": {
+        "type": "string"
+      },
+      "upi": {
+        "$ref": "#/components/schemas/UpiPayInstruction"
+      }
+    },
+    "required": [
+      "society_name",
+      "unit_no",
+      "invoices",
+      "total_due_paise",
+      "methods",
+      "language"
+    ]
+  },
+  "UpiPayInstruction": {
+    "type": "object",
+    "properties": {
+      "payee_vpa": {
+        "type": "string"
+      },
+      "payee_name": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "reference": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "intent_uri": {
+        "type": "string"
+      },
+      "app_links": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UpiAppLink"
+        }
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "payee_vpa",
+      "payee_name",
+      "amount_paise",
+      "reference",
+      "note",
+      "intent_uri",
+      "app_links",
+      "expires_at"
+    ]
+  },
+  "UpiAppLink": {
+    "type": "object",
+    "properties": {
+      "app": {
+        "type": "string",
+        "enum": [
+          "gpay",
+          "phonepe",
+          "paytm",
+          "bhim",
+          "other"
+        ]
+      },
+      "uri": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "app",
+      "uri"
+    ]
+  },
+  "PublicUpiReport": {
+    "type": "object",
+    "properties": {
+      "reference": {
+        "type": "string"
+      },
+      "utr": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "paid_on": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    "required": [
+      "reference",
+      "utr",
+      "amount_paise",
+      "paid_on"
+    ]
+  },
+  "PublicUpiReportResult": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "awaiting_verification",
+          "already_verified"
+        ]
+      },
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "message"
+    ]
+  },
+  "PublicInvoice": {
+    "type": "object",
+    "properties": {
+      "number": {
+        "type": "string"
+      },
+      "due_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "number",
+      "due_date",
+      "outstanding_paise"
+    ]
+  },
+  "Receipt": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "number": {
+        "type": "string"
+      },
+      "payment_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "issued_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "pdf_file_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "voided": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "number",
+      "payment_id",
+      "unit_no",
+      "amount_paise",
+      "issued_at",
+      "voided"
+    ]
+  },
+  "StatementImportCreate": {
+    "type": "object",
+    "properties": {
+      "bank_account_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "file_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "column_mapping": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      }
+    },
+    "required": [
+      "bank_account_id",
+      "file_id"
+    ]
+  },
+  "StatementImport": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "bank_account_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "processing",
+          "done",
+          "failed"
+        ]
+      },
+      "line_count": {
+        "type": "integer",
+        "nullable": true
+      },
+      "auto_matched": {
+        "type": "integer",
+        "nullable": true
+      },
+      "proposed": {
+        "type": "integer",
+        "nullable": true
+      },
+      "unmatched": {
+        "type": "integer",
+        "nullable": true
+      },
+      "errors": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImportError"
+        }
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "closing_balance_paise": {
+        "type": "integer",
+        "nullable": true
+      },
+      "continuity_ok": {
+        "type": "boolean"
+      },
+      "attestation_status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "matched",
+          "mismatch"
+        ]
+      },
+      "attestation_due_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "attested_by_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "attested_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "created_by_name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "bank_account_id",
+      "status",
+      "errors",
+      "created_at",
+      "continuity_ok",
+      "attestation_status",
+      "attestation_due_on",
+      "created_by_name"
+    ]
+  },
+  "StatementAttest": {
+    "type": "object",
+    "properties": {
+      "closing_balance_paise": {
+        "type": "integer"
+      },
+      "as_of_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "netbanking",
+          "passbook",
+          "bank_issued_statement",
+          "branch_letter"
+        ]
+      }
+    },
+    "required": [
+      "closing_balance_paise",
+      "as_of_date",
+      "source"
+    ]
+  },
+  "StatementLine": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "value_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "narration": {
+        "type": "string"
+      },
+      "direction": {
+        "type": "string",
+        "enum": [
+          "credit",
+          "debit"
+        ]
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "parsed": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "unmatched",
+          "proposed",
+          "pending_confirmation",
+          "matched",
+          "suspense",
+          "identified",
+          "ignored"
+        ]
+      },
+      "best_proposal": {
+        "$ref": "#/components/schemas/MatchProposal"
+      },
+      "age_days": {
+        "type": "integer"
+      },
+      "accepted_by_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "confirmed_by_name": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "value_date",
+      "narration",
+      "direction",
+      "amount_paise",
+      "parsed",
+      "status",
+      "age_days"
+    ]
+  },
+  "MatchProposal": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "unit_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "claim_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "score": {
+        "type": "integer"
+      },
+      "band": {
+        "type": "string",
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ]
+      },
+      "reasons": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MatchReason"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "score",
+      "band",
+      "reasons"
+    ]
+  },
+  "MatchReason": {
+    "type": "object",
+    "properties": {
+      "signal": {
+        "type": "string"
+      },
+      "points": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "signal",
+      "points"
+    ]
+  },
+  "AcceptMatch": {
+    "type": "object",
+    "properties": {
+      "proposal_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "remember_payer": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "remember_payer"
+    ]
+  },
+  "MatchRule": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "payer_key": {
+        "type": "string"
+      },
+      "is_active": {
+        "type": "boolean"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "unit_no",
+      "payer_key",
+      "is_active",
+      "created_at"
+    ]
+  },
+  "RefundCreate": {
+    "type": "object",
+    "properties": {
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "paid_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "method": {
+        "type": "string",
+        "enum": [
+          "neft",
+          "upi",
+          "cheque",
+          "cash"
+        ]
+      },
+      "reference": {
+        "type": "string",
+        "nullable": true
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "amount_paise",
+      "paid_on",
+      "method",
+      "reason"
+    ]
+  },
+  "Vendor": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "name": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string",
+        "nullable": true
+      },
+      "phone_e164": {
+        "type": "string",
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "gstin": {
+        "type": "string",
+        "nullable": true
+      },
+      "pan": {
+        "type": "string",
+        "nullable": true
+      },
+      "tds_rate_bp": {
+        "type": "integer"
+      },
+      "tds_threshold_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "is_active": {
+        "type": "boolean"
+      },
+      "payable_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "name",
+      "tds_rate_bp",
+      "is_active",
+      "payable_paise"
+    ]
+  },
+  "VendorCreate": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string",
+        "nullable": true
+      },
+      "phone_e164": {
+        "type": "string",
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "gstin": {
+        "type": "string",
+        "nullable": true
+      },
+      "pan": {
+        "type": "string",
+        "nullable": true
+      },
+      "tds_rate_bp": {
+        "type": "integer",
+        "nullable": true
+      },
+      "tds_threshold_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "bank_account_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "bank_ifsc": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "name"
+    ]
+  },
+  "VendorUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "category": {
+        "type": "string",
+        "nullable": true
+      },
+      "phone_e164": {
+        "type": "string",
+        "nullable": true
+      },
+      "email": {
+        "type": "string",
+        "nullable": true
+      },
+      "gstin": {
+        "type": "string",
+        "nullable": true
+      },
+      "pan": {
+        "type": "string",
+        "nullable": true
+      },
+      "tds_rate_bp": {
+        "type": "integer",
+        "nullable": true
+      },
+      "tds_threshold_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "is_active": {
+        "type": "boolean",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "ExpenseLine": {
+    "type": "object",
+    "properties": {
+      "account_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "account_code": {
+        "type": "string",
+        "nullable": true
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "account_id",
+      "amount_paise"
+    ]
+  },
+  "Expense": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "number": {
+        "type": "string",
+        "nullable": true
+      },
+      "vendor_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "vendor_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "bill_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "bill_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "description": {
+        "type": "string"
+      },
+      "gross_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "tds_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "net_payable_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "paid_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ExpenseLine"
+        }
+      },
+      "fund_account_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "resolution_ref": {
+        "type": "string",
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "pending_approval",
+          "approved",
+          "rejected",
+          "partly_paid",
+          "paid",
+          "cancelled",
+          "voided"
+        ]
+      },
+      "approvals": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ApprovalRecord"
+        }
+      },
+      "approval_levels_required": {
+        "type": "integer"
+      },
+      "created_by_name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "bill_date",
+      "description",
+      "gross_paise",
+      "tds_paise",
+      "net_payable_paise",
+      "paid_paise",
+      "lines",
+      "attachment_file_ids",
+      "status",
+      "approvals",
+      "approval_levels_required",
+      "created_by_name"
+    ]
+  },
+  "ExpenseCreate": {
+    "type": "object",
+    "properties": {
+      "vendor_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "bill_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "bill_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "description": {
+        "type": "string"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ExpenseLine"
+        }
+      },
+      "tds_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "fund_account_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "resolution_ref": {
+        "type": "string",
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "required": [
+      "bill_date",
+      "description",
+      "lines",
+      "attachment_file_ids"
+    ]
+  },
+  "ExpenseUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "vendor_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "bill_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "bill_date": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ExpenseLine"
+        },
+        "nullable": true
+      },
+      "tds_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "fund_account_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "resolution_ref": {
+        "type": "string",
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "ExpensePaymentCreate": {
+    "type": "object",
+    "properties": {
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "paid_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "method": {
+        "type": "string",
+        "enum": [
+          "neft",
+          "upi",
+          "cheque",
+          "cash",
+          "other"
+        ]
+      },
+      "reference": {
+        "type": "string",
+        "nullable": true
+      },
+      "from_account_id": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "required": [
+      "amount_paise",
+      "paid_on",
+      "method",
+      "from_account_id"
+    ]
+  },
+  "ApprovalRecord": {
+    "type": "object",
+    "properties": {
+      "level": {
+        "type": "integer"
+      },
+      "approver_name": {
+        "type": "string"
+      },
+      "decision": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "rejected"
+        ]
+      },
+      "reason": {
+        "type": "string",
+        "nullable": true
+      },
+      "decided_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "level",
+      "approver_name",
+      "decision",
+      "decided_at"
+    ]
+  },
+  "PendingApproval": {
+    "type": "object",
+    "properties": {
+      "object_type": {
+        "type": "string",
+        "enum": [
+          "support_access",
+          "billing_run",
+          "expense",
+          "adjustment",
+          "manual_journal",
+          "refund",
+          "payment_reversal",
+          "opening_batch",
+          "notice",
+          "cash_payment"
+        ]
+      },
+      "object_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "requested_by_name": {
+        "type": "string"
+      },
+      "requested_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "link": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "object_type",
+      "object_id",
+      "title",
+      "requested_by_name",
+      "requested_at",
+      "link"
+    ]
+  },
+  "JournalLineIn": {
+    "type": "object",
+    "properties": {
+      "account_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "debit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "credit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "vendor_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "memo": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "account_id"
+    ]
+  },
+  "ManualJournal": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "entry_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "memo": {
+        "type": "string"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/JournalLineIn"
+        }
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "pending_approval",
+          "posted",
+          "rejected"
+        ]
+      },
+      "created_by_name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "entry_date",
+      "memo",
+      "lines",
+      "attachment_file_ids",
+      "status",
+      "created_by_name"
+    ]
+  },
+  "ManualJournalCreate": {
+    "type": "object",
+    "properties": {
+      "entry_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "memo": {
+        "type": "string"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/JournalLineIn"
+        }
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "required": [
+      "entry_date",
+      "memo",
+      "lines",
+      "attachment_file_ids"
+    ]
+  },
+  "JournalEntry": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "entry_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "number": {
+        "type": "string",
+        "nullable": true
+      },
+      "posting_rule": {
+        "type": "string"
+      },
+      "source_type": {
+        "type": "string"
+      },
+      "source_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "memo": {
+        "type": "string"
+      },
+      "reverses_entry_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "posted_by_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "posted_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/JournalLine"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "entry_date",
+      "posting_rule",
+      "source_type",
+      "memo",
+      "posted_at",
+      "lines"
+    ]
+  },
+  "JournalLine": {
+    "type": "object",
+    "properties": {
+      "account_code": {
+        "type": "string"
+      },
+      "account_name": {
+        "type": "string"
+      },
+      "debit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "credit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "unit_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "vendor_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "memo": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "account_code",
+      "account_name",
+      "debit_paise",
+      "credit_paise"
+    ]
+  },
+  "LedgerRow": {
+    "type": "object",
+    "properties": {
+      "entry_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "entry_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "memo": {
+        "type": "string"
+      },
+      "debit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "credit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "running_balance_paise": {
+        "type": "integer"
+      },
+      "source_type": {
+        "type": "string"
+      },
+      "source_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "entry_id",
+      "entry_date",
+      "memo",
+      "debit_paise",
+      "credit_paise",
+      "running_balance_paise",
+      "source_type"
+    ]
+  },
+  "Period": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "fiscal_year": {
+        "type": "string"
+      },
+      "month": {
+        "type": "integer"
+      },
+      "starts_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "ends_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "soft_closed",
+          "closed"
+        ]
+      },
+      "blockers": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "fiscal_year",
+      "month",
+      "starts_on",
+      "ends_on",
+      "status",
+      "blockers"
+    ]
+  },
+  "Report": {
+    "type": "object",
+    "properties": {
+      "report_key": {
+        "type": "string"
+      },
+      "title_key": {
+        "type": "string"
+      },
+      "params": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "generated_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "columns": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ReportColumn"
+        }
+      },
+      "rows": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "totals": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "notes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "report_key",
+      "title_key",
+      "params",
+      "generated_at",
+      "columns",
+      "rows",
+      "notes"
+    ]
+  },
+  "ReportColumn": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label_key": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "text",
+          "paise",
+          "int",
+          "date",
+          "percent_bp"
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "label_key",
+      "type"
+    ]
+  },
+  "FinanceSummary": {
+    "type": "object",
+    "properties": {
+      "billed_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "collected_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "advance_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "suspense_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "aging": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AgingBucket"
+        }
+      },
+      "by_mode": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "required": [
+      "billed_paise",
+      "collected_paise",
+      "outstanding_paise",
+      "advance_paise",
+      "suspense_paise",
+      "aging",
+      "by_mode"
+    ]
+  },
+  "AgingBucket": {
+    "type": "object",
+    "properties": {
+      "bucket": {
+        "type": "string",
+        "enum": [
+          "current",
+          "d1_30",
+          "d31_60",
+          "d61_90",
+          "d90_plus"
+        ]
+      },
+      "units": {
+        "type": "integer"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "bucket",
+      "units",
+      "amount_paise"
+    ]
+  },
+  "OpenBooksSettings": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "enabled": {
+        "type": "boolean"
+      },
+      "detail_level": {
+        "type": "string",
+        "enum": [
+          "summary",
+          "by_head",
+          "full_with_bills"
+        ]
+      },
+      "show_vendor_names": {
+        "type": "boolean"
+      },
+      "show_approver_names": {
+        "type": "boolean"
+      },
+      "resolution_ref": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version",
+      "enabled",
+      "detail_level",
+      "show_vendor_names",
+      "show_approver_names"
+    ]
+  },
+  "OpenBooks": {
+    "type": "object",
+    "properties": {
+      "as_of": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "detail_level": {
+        "type": "string"
+      },
+      "period": {
+        "type": "string"
+      },
+      "income_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "expense_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "fund_balances": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "bank_balance_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)",
+        "nullable": true
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OpenBooksItem"
+        }
+      }
+    },
+    "required": [
+      "as_of",
+      "detail_level",
+      "period",
+      "income_paise",
+      "expense_paise",
+      "fund_balances",
+      "items"
+    ]
+  },
+  "OpenBooksItem": {
+    "type": "object",
+    "properties": {
+      "date": {
+        "type": "string",
+        "format": "date"
+      },
+      "head": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "direction": {
+        "type": "string",
+        "enum": [
+          "in",
+          "out"
+        ]
+      },
+      "vendor_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "approved_by": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "nullable": true
+      },
+      "bill_file_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "date",
+      "head",
+      "description",
+      "amount_paise",
+      "direction"
+    ]
+  },
+  "UnitStatement": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "opening_paise": {
+        "type": "integer"
+      },
+      "rows": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/StatementRow"
+        }
+      },
+      "closing_paise": {
+        "type": "integer"
+      },
+      "advance_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      }
+    },
+    "required": [
+      "unit_id",
+      "unit_no",
+      "opening_paise",
+      "rows",
+      "closing_paise",
+      "advance_paise"
+    ]
+  },
+  "StatementRow": {
+    "type": "object",
+    "properties": {
+      "date": {
+        "type": "string",
+        "format": "date"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "invoice",
+          "payment",
+          "credit_note",
+          "late_fee",
+          "adjustment",
+          "refund",
+          "reversal"
+        ]
+      },
+      "reference": {
+        "type": "string"
+      },
+      "debit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "credit_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "balance_paise": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "date",
+      "kind",
+      "reference",
+      "debit_paise",
+      "credit_paise",
+      "balance_paise"
+    ]
+  },
+  "ReminderSendNow": {
+    "type": "object",
+    "properties": {
+      "unit_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "required": [
+      "unit_ids"
+    ]
+  },
+  "ReminderLog": {
+    "type": "object",
+    "properties": {
+      "unit_no": {
+        "type": "string"
+      },
+      "bucket": {
+        "type": "string"
+      },
+      "outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "sent_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "delivery_status": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "unit_no",
+      "bucket",
+      "outstanding_paise",
+      "sent_on"
+    ]
+  },
+  "ResidentHome": {
+    "type": "object",
+    "properties": {
+      "society_name": {
+        "type": "string"
+      },
+      "units": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ResidentUnitSummary"
+        }
+      },
+      "notices": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/NoticeSummary"
+        }
+      },
+      "open_tickets": {
+        "type": "integer"
+      },
+      "pending_claims": {
+        "type": "integer"
+      },
+      "open_polls": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "society_name",
+      "units",
+      "notices",
+      "open_tickets",
+      "pending_claims",
+      "open_polls"
+    ]
+  },
+  "ResidentUnitSummary": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "outstanding_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "advance_paise": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Amount in paise (1 rupee = 100 paise)"
+      },
+      "next_due_date": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "overdue": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "unit_id",
+      "unit_no",
+      "outstanding_paise",
+      "advance_paise",
+      "overdue"
+    ]
+  },
+  "Notice": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "title": {
+        "type": "string"
+      },
+      "body_md": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "general",
+          "maintenance",
+          "finance",
+          "event",
+          "emergency",
+          "meeting"
+        ]
+      },
+      "audience": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "translations": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "requires_ack": {
+        "type": "boolean"
+      },
+      "is_emergency": {
+        "type": "boolean"
+      },
+      "pinned": {
+        "type": "boolean"
+      },
+      "scheduled_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "pending_approval",
+          "scheduled",
+          "sending",
+          "sent",
+          "archived"
+        ]
+      },
+      "sent_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "created_by_name": {
+        "type": "string"
+      },
+      "read": {
+        "type": "boolean",
+        "nullable": true
+      },
+      "acknowledged": {
+        "type": "boolean",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "title",
+      "body_md",
+      "category",
+      "audience",
+      "translations",
+      "attachment_file_ids",
+      "requires_ack",
+      "is_emergency",
+      "pinned",
+      "status",
+      "created_by_name"
+    ]
+  },
+  "NoticeSummary": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "title": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      },
+      "sent_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "pinned": {
+        "type": "boolean"
+      },
+      "requires_ack": {
+        "type": "boolean"
+      },
+      "acknowledged": {
+        "type": "boolean",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "category",
+      "pinned",
+      "requires_ack"
+    ]
+  },
+  "NoticeCreate": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "body_md": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "general",
+          "maintenance",
+          "finance",
+          "event",
+          "emergency",
+          "meeting"
+        ]
+      },
+      "audience": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "translations": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      },
+      "requires_ack": {
+        "type": "boolean",
+        "nullable": true
+      },
+      "is_emergency": {
+        "type": "boolean",
+        "nullable": true
+      },
+      "pinned": {
+        "type": "boolean",
+        "nullable": true
+      },
+      "scheduled_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "template_key": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "title",
+      "body_md",
+      "category",
+      "audience"
+    ]
+  },
+  "NoticeUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "title": {
+        "type": "string",
+        "nullable": true
+      },
+      "body_md": {
+        "type": "string",
+        "nullable": true
+      },
+      "category": {
+        "type": "string",
+        "nullable": true
+      },
+      "audience": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "translations": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      },
+      "requires_ack": {
+        "type": "boolean",
+        "nullable": true
+      },
+      "pinned": {
+        "type": "boolean",
+        "nullable": true
+      },
+      "scheduled_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "DeliveryReport": {
+    "type": "object",
+    "properties": {
+      "notice_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "recipients": {
+        "type": "integer"
+      },
+      "by_channel": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ChannelStat"
+        }
+      },
+      "read": {
+        "type": "integer"
+      },
+      "acknowledged": {
+        "type": "integer"
+      },
+      "failed_count": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "notice_id",
+      "recipients",
+      "by_channel",
+      "read",
+      "acknowledged",
+      "failed_count"
+    ]
+  },
+  "ChannelStat": {
+    "type": "object",
+    "properties": {
+      "channel": {
+        "type": "string"
+      },
+      "sent": {
+        "type": "integer"
+      },
+      "delivered": {
+        "type": "integer"
+      },
+      "read": {
+        "type": "integer"
+      },
+      "failed": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "channel",
+      "sent",
+      "delivered",
+      "read",
+      "failed"
+    ]
+  },
+  "FailedRecipient": {
+    "type": "object",
+    "properties": {
+      "person_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "person_name": {
+        "type": "string"
+      },
+      "unit_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "channel": {
+        "type": "string"
+      },
+      "error": {
+        "type": "string"
+      },
+      "failed_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "person_id",
+      "person_name",
+      "channel",
+      "error",
+      "failed_at"
+    ]
+  },
+  "NoticeTemplate": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "body_md": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "title",
+      "body_md",
+      "category"
+    ]
+  },
+  "Poll": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "question": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PollOption"
+        }
+      },
+      "allow_multiple": {
+        "type": "boolean"
+      },
+      "anonymous": {
+        "type": "boolean"
+      },
+      "eligibility": {
+        "type": "string",
+        "enum": [
+          "owners",
+          "owners_and_tenants",
+          "all_members"
+        ]
+      },
+      "results_visibility": {
+        "type": "string",
+        "enum": [
+          "live",
+          "after_close",
+          "committee_only"
+        ]
+      },
+      "opens_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "closes_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "open",
+          "closed"
+        ]
+      },
+      "my_vote": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "nullable": true
+      },
+      "eligible_units": {
+        "type": "integer"
+      },
+      "votes_cast": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "question",
+      "options",
+      "allow_multiple",
+      "anonymous",
+      "eligibility",
+      "results_visibility",
+      "opens_at",
+      "closes_at",
+      "status",
+      "eligible_units",
+      "votes_cast"
+    ]
+  },
+  "PollOption": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "label"
+    ]
+  },
+  "PollCreate": {
+    "type": "object",
+    "properties": {
+      "question": {
+        "type": "string"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PollOption"
+        }
+      },
+      "allow_multiple": {
+        "type": "boolean"
+      },
+      "anonymous": {
+        "type": "boolean"
+      },
+      "eligibility": {
+        "type": "string",
+        "enum": [
+          "owners",
+          "owners_and_tenants",
+          "all_members"
+        ]
+      },
+      "results_visibility": {
+        "type": "string",
+        "enum": [
+          "live",
+          "after_close",
+          "committee_only"
+        ]
+      },
+      "opens_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "closes_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "question",
+      "options",
+      "allow_multiple",
+      "anonymous",
+      "eligibility",
+      "results_visibility",
+      "opens_at",
+      "closes_at"
+    ]
+  },
+  "Vote": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "option_ids": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "unit_id",
+      "option_ids"
+    ]
+  },
+  "PollResults": {
+    "type": "object",
+    "properties": {
+      "poll_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "eligible_units": {
+        "type": "integer"
+      },
+      "votes_cast": {
+        "type": "integer"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PollOptionResult"
+        }
+      }
+    },
+    "required": [
+      "poll_id",
+      "eligible_units",
+      "votes_cast",
+      "options"
+    ]
+  },
+  "PollOptionResult": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "votes": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "label",
+      "votes"
+    ]
+  },
+  "MessageLog": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "template_key": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      },
+      "person_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "unit_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "deliveries": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Delivery"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "created_at",
+      "template_key",
+      "category",
+      "deliveries"
+    ]
+  },
+  "Delivery": {
+    "type": "object",
+    "properties": {
+      "channel": {
+        "type": "string"
+      },
+      "provider": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ]
+      },
+      "cost_paise": {
+        "type": "integer",
+        "nullable": true
+      },
+      "error": {
+        "type": "string",
+        "nullable": true
+      },
+      "updated_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "channel",
+      "provider",
+      "status",
+      "updated_at"
+    ]
+  },
+  "MessagingUsage": {
+    "type": "object",
+    "properties": {
+      "month": {
+        "type": "string"
+      },
+      "messages": {
+        "type": "integer"
+      },
+      "cost_paise": {
+        "type": "integer"
+      },
+      "budget_paise": {
+        "type": "integer",
+        "nullable": true
+      },
+      "by_channel": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ChannelStat"
+        }
+      }
+    },
+    "required": [
+      "month",
+      "messages",
+      "cost_paise",
+      "by_channel"
+    ]
+  },
+  "TicketCategory": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "name": {
+        "type": "string"
+      },
+      "is_safety": {
+        "type": "boolean"
+      },
+      "default_assignee_user_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "sla_first_response_minutes": {
+        "type": "integer"
+      },
+      "sla_resolution_minutes": {
+        "type": "integer"
+      },
+      "is_active": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "is_safety",
+      "sla_first_response_minutes",
+      "sla_resolution_minutes",
+      "is_active"
+    ]
+  },
+  "TicketCategoryCreate": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "is_safety": {
+        "type": "boolean"
+      },
+      "default_assignee_user_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "sla_first_response_minutes": {
+        "type": "integer"
+      },
+      "sla_resolution_minutes": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "name",
+      "is_safety",
+      "sla_first_response_minutes",
+      "sla_resolution_minutes"
+    ]
+  },
+  "TicketCategoryUpdate": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "nullable": true
+      },
+      "default_assignee_user_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "sla_first_response_minutes": {
+        "type": "integer",
+        "nullable": true
+      },
+      "sla_resolution_minutes": {
+        "type": "integer",
+        "nullable": true
+      },
+      "is_active": {
+        "type": "boolean",
+        "nullable": true
+      }
+    }
+  },
+  "Ticket": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "version": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "number": {
+        "type": "string"
+      },
+      "category_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "category_name": {
+        "type": "string"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "unit_no": {
+        "type": "string",
+        "nullable": true
+      },
+      "block_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "block_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_text": {
+        "type": "string",
+        "nullable": true
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "priority": {
+        "type": "string",
+        "enum": [
+          "low",
+          "normal",
+          "high",
+          "urgent"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "new",
+          "assigned",
+          "in_progress",
+          "waiting",
+          "resolved",
+          "closed",
+          "reopened",
+          "cancelled"
+        ]
+      },
+      "raised_by_name": {
+        "type": "string"
+      },
+      "assignee_user_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "assignee_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "first_response_due_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "resolution_due_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "sla_breached": {
+        "type": "boolean"
+      },
+      "resolved_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "rating": {
+        "type": "integer",
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TicketEvent"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "version",
+      "created_at",
+      "number",
+      "category_id",
+      "category_name",
+      "title",
+      "description",
+      "priority",
+      "status",
+      "raised_by_name",
+      "sla_breached",
+      "attachment_file_ids"
+    ]
+  },
+  "TicketCreate": {
+    "type": "object",
+    "properties": {
+      "category_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "block_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "location_text": {
+        "type": "string",
+        "nullable": true
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "priority": {
+        "type": "string",
+        "enum": [
+          "low",
+          "normal",
+          "high",
+          "urgent"
+        ],
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "category_id",
+      "title",
+      "description"
+    ]
+  },
+  "TicketEvent": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "comment",
+          "internal_note",
+          "status_change",
+          "assignment",
+          "attachment"
+        ]
+      },
+      "body": {
+        "type": "string",
+        "nullable": true
+      },
+      "from_status": {
+        "type": "string",
+        "nullable": true
+      },
+      "to_status": {
+        "type": "string",
+        "nullable": true
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "actor_name": {
+        "type": "string"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "attachment_file_ids",
+      "actor_name",
+      "created_at"
+    ]
+  },
+  "TicketComment": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "string"
+      },
+      "internal": {
+        "type": "boolean"
+      },
+      "attachment_file_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nullable": true
+      }
+    },
+    "required": [
+      "body",
+      "internal"
+    ]
+  },
+  "TicketAssign": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "assignee_user_id": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "required": [
+      "version",
+      "assignee_user_id"
+    ]
+  },
+  "TicketTransition": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "TicketRate": {
+    "type": "object",
+    "properties": {
+      "rating": {
+        "type": "integer"
+      },
+      "comment": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "rating"
+    ]
+  },
+  "TicketEscalate": {
+    "type": "object",
+    "properties": {
+      "reason": {
+        "type": "string",
+        "enum": [
+          "sla_risk",
+          "safety",
+          "needs_vendor",
+          "dispute",
+          "other"
+        ]
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "reason"
+    ]
+  },
+  "HelpdeskSummary": {
+    "type": "object",
+    "properties": {
+      "open": {
+        "type": "integer"
+      },
+      "overdue": {
+        "type": "integer"
+      },
+      "resolved_this_month": {
+        "type": "integer"
+      },
+      "avg_resolution_hours": {
+        "type": "integer",
+        "nullable": true
+      },
+      "by_category": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CategoryStat"
+        }
+      }
+    },
+    "required": [
+      "open",
+      "overdue",
+      "resolved_this_month",
+      "by_category"
+    ]
+  },
+  "CategoryStat": {
+    "type": "object",
+    "properties": {
+      "category_name": {
+        "type": "string"
+      },
+      "open": {
+        "type": "integer"
+      },
+      "overdue": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "category_name",
+      "open",
+      "overdue"
+    ]
+  },
+  "SupportSocietyHit": {
+    "type": "object",
+    "properties": {
+      "society_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "name": {
+        "type": "string"
+      },
+      "city": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "units": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "society_id",
+      "name",
+      "city",
+      "status",
+      "units"
+    ]
+  },
+  "SupportGrantCreate": {
+    "type": "object",
+    "properties": {
+      "society_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "minutes": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "society_id",
+      "reason",
+      "minutes"
+    ]
+  },
+  "SupportGrant": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "society_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "staff_name": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "minutes": {
+        "type": "integer"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "active",
+          "declined",
+          "ended",
+          "revoked"
+        ]
+      },
+      "requested_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "starts_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "ends_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "granted_by_name": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "society_id",
+      "staff_name",
+      "reason",
+      "minutes",
+      "status",
+      "requested_at"
+    ]
+  },
+  "RequestTrace": {
+    "type": "object",
+    "properties": {
+      "request_id": {
+        "type": "string"
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "required": [
+      "request_id",
+      "steps"
+    ]
+  },
+  "AnalyticsEvent": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "props": {
+        "type": "object",
+        "additionalProperties": true,
+        "nullable": true
+      },
+      "society_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      }
+    },
+    "required": [
+      "name"
+    ]
+  },
+  "Accepted": {
+    "type": "object",
+    "properties": {
+      "job_id": {
+        "type": "integer",
+        "nullable": true
+      },
+      "message_key": {
+        "type": "string",
+        "nullable": true
+      }
+    }
+  },
+  "BlockRepresentative": {
+    "type": "object",
+    "properties": {
+      "display_name": {
+        "type": "string"
+      },
+      "block_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "required": [
+      "display_name",
+      "block_ids"
+    ]
+  },
+  "SmallCount": {
+    "type": "object",
+    "properties": {
+      "value": {
+        "type": "integer",
+        "nullable": true
+      },
+      "suppressed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "suppressed"
+    ]
+  },
+  "BlockSummary": {
+    "type": "object",
+    "properties": {
+      "block_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "block_name": {
+        "type": "string"
+      },
+      "units": {
+        "type": "integer"
+      },
+      "occupied_units": {
+        "type": "integer"
+      },
+      "open_tickets": {
+        "$ref": "#/components/schemas/SmallCount"
+      },
+      "tickets_overdue": {
+        "$ref": "#/components/schemas/SmallCount"
+      },
+      "notices_last_30_days": {
+        "$ref": "#/components/schemas/SmallCount"
+      },
+      "collection": {
+        "$ref": "#/components/schemas/BlockCollectionTiles"
+      }
+    },
+    "required": [
+      "block_id",
+      "block_name",
+      "units",
+      "occupied_units",
+      "open_tickets",
+      "tickets_overdue",
+      "notices_last_30_days"
+    ]
+  },
+  "BlockCollectionTiles": {
+    "type": "object",
+    "properties": {
+      "period": {
+        "type": "string"
+      },
+      "units": {
+        "type": "integer"
+      },
+      "paid": {
+        "type": "integer"
+      },
+      "not_paid": {
+        "type": "integer"
+      },
+      "by_status": {
+        "$ref": "#/components/schemas/CollectionStatusCounts"
+      }
+    },
+    "required": [
+      "period",
+      "units",
+      "paid",
+      "not_paid",
+      "by_status"
+    ]
+  },
+  "CollectionStatusCounts": {
+    "type": "object",
+    "properties": {
+      "overdue": {
+        "type": "integer"
+      },
+      "pending": {
+        "type": "integer"
+      },
+      "partially_paid": {
+        "type": "integer"
+      },
+      "under_verification": {
+        "type": "integer"
+      },
+      "on_hold": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "overdue",
+      "pending",
+      "partially_paid",
+      "under_verification",
+      "on_hold"
+    ]
+  },
+  "UnitCollectionStatus": {
+    "type": "object",
+    "properties": {
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "billing_contact_first_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "paid",
+          "partially_paid",
+          "pending",
+          "overdue",
+          "under_verification",
+          "on_hold"
+        ]
+      },
+      "days_overdue": {
+        "type": "integer",
+        "nullable": true
+      },
+      "earlier_dues": {
+        "type": "boolean"
+      },
+      "last_reminder_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "last_follow_up_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "can_remind": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "unit_id",
+      "unit_no",
+      "status",
+      "earlier_dues",
+      "can_remind"
+    ]
+  },
+  "BlockCollectionSummary": {
+    "type": "object",
+    "properties": {
+      "block_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "block_name": {
+        "type": "string"
+      },
+      "period": {
+        "type": "string"
+      },
+      "units": {
+        "type": "integer"
+      },
+      "paid": {
+        "type": "integer"
+      },
+      "not_paid": {
+        "type": "integer"
+      },
+      "by_status": {
+        "$ref": "#/components/schemas/CollectionStatusCounts"
+      },
+      "rows": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UnitCollectionStatus"
+        }
+      }
+    },
+    "required": [
+      "block_id",
+      "block_name",
+      "period",
+      "units",
+      "paid",
+      "not_paid",
+      "by_status",
+      "rows"
+    ]
+  },
+  "CollectionFollowUp": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "call",
+          "visit",
+          "message",
+          "note",
+          "escalation",
+          "resolution"
+        ]
+      },
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "promised_to_pay",
+          "says_paid",
+          "disputes_charge",
+          "not_reachable",
+          "other"
+        ],
+        "nullable": true
+      },
+      "promised_on": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "escalation_reason": {
+        "type": "string",
+        "enum": [
+          "not_reachable_repeatedly",
+          "refuses",
+          "disputes_charge",
+          "hardship",
+          "other"
+        ],
+        "nullable": true
+      },
+      "resolution": {
+        "type": "string",
+        "enum": [
+          "resolved",
+          "committee_review",
+          "on_hold"
+        ],
+        "nullable": true
+      },
+      "resolves_id": {
+        "type": "string",
+        "format": "uuid",
+        "nullable": true
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      },
+      "author_name": {
+        "type": "string"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "unit_id",
+      "kind",
+      "author_name",
+      "created_at"
+    ]
+  },
+  "CollectionFollowUpCreate": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "call",
+          "visit",
+          "message",
+          "note",
+          "escalation"
+        ]
+      },
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "promised_to_pay",
+          "says_paid",
+          "disputes_charge",
+          "not_reachable",
+          "other"
+        ],
+        "nullable": true
+      },
+      "promised_on": {
+        "type": "string",
+        "format": "date",
+        "nullable": true
+      },
+      "escalation_reason": {
+        "type": "string",
+        "enum": [
+          "not_reachable_repeatedly",
+          "refuses",
+          "disputes_charge",
+          "hardship",
+          "other"
+        ],
+        "nullable": true
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "kind"
+    ]
+  },
+  "CollectionReminderCreate": {
+    "type": "object",
+    "properties": {
+      "template_key": {
+        "type": "string",
+        "enum": [
+          "reminder_due",
+          "reminder_overdue"
+        ]
+      }
+    },
+    "required": [
+      "template_key"
+    ]
+  },
+  "CollectionEscalation": {
+    "type": "object",
+    "properties": {
+      "followup_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "block_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "author_name": {
+        "type": "string"
+      },
+      "escalation_reason": {
+        "type": "string",
+        "enum": [
+          "not_reachable_repeatedly",
+          "refuses",
+          "disputes_charge",
+          "hardship",
+          "other"
+        ]
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "resolved",
+          "committee_review",
+          "on_hold"
+        ]
+      },
+      "resolved_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    },
+    "required": [
+      "followup_id",
+      "unit_id",
+      "unit_no",
+      "author_name",
+      "escalation_reason",
+      "created_at",
+      "status"
+    ]
+  },
+  "EscalationResolve": {
+    "type": "object",
+    "properties": {
+      "resolution": {
+        "type": "string",
+        "enum": [
+          "resolved",
+          "committee_review",
+          "on_hold"
+        ]
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "resolution"
+    ]
+  },
+  "CollectionLimits": {
+    "type": "object",
+    "properties": {
+      "per_unit_gap_days": {
+        "type": "integer"
+      },
+      "per_period_max": {
+        "type": "integer"
+      },
+      "per_representative_daily_max": {
+        "type": "integer"
+      },
+      "auto_reminder_gap_days": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "per_unit_gap_days",
+      "per_period_max",
+      "per_representative_daily_max",
+      "auto_reminder_gap_days"
+    ]
+  },
+  "BlockCollectionSettings": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "enabled": {
+        "type": "boolean"
+      },
+      "allowed_capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "limits": {
+        "$ref": "#/components/schemas/CollectionLimits"
+      },
+      "pending_activation": {
+        "$ref": "#/components/schemas/CollectionActivation"
+      }
+    },
+    "required": [
+      "version",
+      "enabled",
+      "allowed_capabilities",
+      "limits"
+    ]
+  },
+  "BlockCollectionSettingsUpdate": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "allowed_capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "nullable": true
+      },
+      "limits": {
+        "$ref": "#/components/schemas/CollectionLimits"
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "CollectionActivationCreate": {
+    "type": "object",
+    "properties": {
+      "allowed_capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "limits": {
+        "$ref": "#/components/schemas/CollectionLimits"
+      }
+    },
+    "required": [
+      "allowed_capabilities",
+      "limits"
+    ]
+  },
+  "CollectionActivation": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "requested_by_name": {
+        "type": "string"
+      },
+      "allowed_capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "limits": {
+        "$ref": "#/components/schemas/CollectionLimits"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "declined",
+          "cancelled",
+          "expired"
+        ]
+      },
+      "requested_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "decided_by_name": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "requested_by_name",
+      "allowed_capabilities",
+      "limits",
+      "status",
+      "requested_at",
+      "expires_at"
+    ]
+  },
+  "ReminderReceived": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "sent_on": {
+        "type": "string",
+        "format": "date"
+      },
+      "channel": {
+        "type": "string",
+        "nullable": true
+      },
+      "template_key": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "officer",
+          "block_rep"
+        ]
+      },
+      "sender_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "reported": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "sent_on",
+      "template_key",
+      "source",
+      "reported"
+    ]
+  },
+  "ReminderReportCreate": {
+    "type": "object",
+    "properties": {
+      "reason": {
+        "type": "string",
+        "enum": [
+          "harassment",
+          "wrong_person",
+          "already_paid",
+          "other"
+        ]
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "reason"
+    ]
+  },
+  "ReminderReport": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "reminder_id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "unit_no": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      },
+      "sender_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "reason": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "reviewed"
+        ]
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "reminder_id",
+      "unit_no",
+      "source",
+      "reason",
+      "status",
+      "created_at"
+    ]
+  },
+  "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details with platform extensions (see error-codes.md). type is a relative URI /errors/{code} so it never depends on a domain (ADR-0005)",
+    "properties": {
+      "type": {
+        "type": "string",
+        "description": "Relative URI /errors/{code}"
+      },
+      "title": {
+        "type": "string"
+      },
+      "status": {
+        "type": "integer"
+      },
+      "detail": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string",
+        "description": "Stable machine code, module.object.reason"
+      },
+      "feature_key": {
+        "type": "string",
+        "description": "Only with plt.feature_not_enabled: the switched-off feature"
+      },
+      "reason": {
+        "type": "string",
+        "description": "Only with plt.feature_not_enabled: platform_off, not_in_plan, owner_off, committee_off, needs:<key> or scheduled_off"
+      },
+      "request_id": {
+        "type": "string"
+      },
+      "errors": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "required": [
+      "title",
+      "status",
+      "code",
+      "request_id"
+    ]
+  }
+}
