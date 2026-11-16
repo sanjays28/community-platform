@@ -199,6 +199,9 @@ importers:
 
   web:
     dependencies:
+      '@platform/config':
+        specifier: workspace:*
+        version: link:../packages/config
       '@platform/i18n':
         specifier: workspace:*
         version: link:../packages/i18n

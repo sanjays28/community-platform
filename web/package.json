@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@platform/config": "workspace:*",
     "@platform/i18n": "workspace:*",
     "next": "~16.4.6",
     "react": "^19.3.1",
