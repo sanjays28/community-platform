@@ -2,7 +2,8 @@
 """Fails if a workspace package loses a script that CI relies on (W1-S0-02). Standard library only.
 
 Replaces `pnpm -r --if-present`, which silently skips a missing script. Rules:
-  every workspace package must define `typecheck`; @platform/web must also define `lint`, `test` and `build`.
+  every workspace package must define `typecheck`; @platform/web must also define `lint`, `test` and `build`;
+  @platform/config must also define `test` and `tokens` (the token build that CI re-runs).
 Usage: check_workspace_scripts.py [repository-root]   Exit 0 = ok, 1 = problem.
 """
 import glob
@@ -13,6 +14,8 @@ import sys
 
 WEB_NAME = "@platform/web"
 WEB_REQUIRED = ("lint", "test", "build")
+CONFIG_NAME = "@platform/config"
+CONFIG_REQUIRED = ("test", "tokens")
 
 
 def workspace_globs(root):
@@ -57,7 +60,7 @@ def check(root):
             name = data.get("name", os.path.relpath(directory, root))
             names.append(name)
             scripts = data.get("scripts", {})
-            required = ("typecheck",) + (WEB_REQUIRED if name == WEB_NAME else ())
+            required = ("typecheck",) + (WEB_REQUIRED if name == WEB_NAME else ()) + (CONFIG_REQUIRED if name == CONFIG_NAME else ())
             for script in required:
                 if script not in scripts:
                     problems.append(f"{name} has no '{script}' script")
