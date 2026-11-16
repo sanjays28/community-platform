@@ -15,6 +15,7 @@ CI regenerates both packages and fails if the committed files differ (job `gen-c
 - `src/handlers.ts` turns each row into one `http.<method>("*<path>")` handler. The host is a wildcard, so any base URL works. A literal path is tried before a parameter path.
 - `src/example.ts` builds the default body from the schema, with no randomness: first enum value, integers at their minimum, fixed dates and UUID, one array element, cycles cut after two repeats. The contract has no examples, so this is placeholder data; realistic data comes from the S0-05 fixtures.
 - A list returns one page: `items` and `next_cursor: null`.
+- The generator refuses what it cannot mock instead of skipping it: a `trace` operation (msw has no TRACE handler), a duplicate `operationId` and an operation without a 2xx response. The example builder does not handle `allOf` or `additionalProperties` maps (the contract has none; the test that validates every default response against its schema will catch the first one that appears).
 - `GET /v1/me` is the one hand-written response (`src/overrides/me.ts`). Every value is fictitious: `Demo Resident`, `+910000000001`, `demo.resident@example.invalid`, `Demo Residency`.
 - Mocks are **stateless**: a write does not change a later read. In-memory state for demos comes with the fixtures (seed-and-demo-data.md section 35).
 
@@ -42,7 +43,7 @@ server.use(http.get("*/v1/me", () => featureOff("fin.reports"))); // an error st
 
 ## No service worker, no mock switch
 
-There is no `mockServiceWorker.js` and no mock-mode switch in the web app. Both wait for the first screen ticket. CI fails if a `mockServiceWorker` file appears under any `public` folder (`tools/ci/check_no_mock_service_worker.py`).
+There is no `mockServiceWorker.js` and no mock-mode switch in the web app. Both wait for the first screen ticket. CI fails if a `mockServiceWorker` file appears under any `public` folder, if app code under `web/` or `mobile/` imports the mocks or `msw`, or if either is a non-dev dependency of an app (`tools/ci/check_no_mock_service_worker.py`).
 
 ## Dependencies and why
 
