@@ -27,7 +27,8 @@ async function call(handlers: ReturnType<typeof createHandlers>, method: string,
 describe("W1-S0-04 generated mock handlers", () => {
   it("W1-S0-04 there is exactly one handler for every operation of the contract", () => {
     expect(createHandlers()).toHaveLength(operations.length);
-    expect(operations).toHaveLength(274);
+    // A floor, not an exact count: v1 only ever grows, and removals are caught by the openapi-breaking job.
+    expect(operations.length).toBeGreaterThanOrEqual(274);
   });
 
   it("W1-S0-04 every request is routed to its own operation, including literal paths next to parameter paths", async () => {

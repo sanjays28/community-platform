@@ -36,6 +36,7 @@ function resolve(node: unknown): Json {
 }
 
 const lines: string[] = [];
+const seen = new Set<string>();
 for (const [path, item] of Object.entries(doc.paths ?? {})) {
   for (const method of METHODS) {
     const op = item[method] as Json | undefined;
@@ -45,6 +46,11 @@ for (const [path, item] of Object.entries(doc.paths ?? {})) {
       console.error(`generate: ${method.toUpperCase()} ${path} has no operationId (the client and the mocks are keyed by it)`);
       process.exit(1);
     }
+    if (seen.has(operationId)) {
+      console.error(`generate: operationId ${operationId} is used twice (the client table is keyed by it)`);
+      process.exit(1);
+    }
+    seen.add(operationId);
     const parameters = [...((item["parameters"] as unknown[]) ?? []), ...((op["parameters"] as unknown[]) ?? [])].map(resolve);
     const idempotent = parameters.some((p) => p["name"] === "Idempotency-Key" && p["in"] === "header");
     lines.push(

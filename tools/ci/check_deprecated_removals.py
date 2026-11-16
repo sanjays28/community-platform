@@ -17,7 +17,9 @@ Identity of an item (what "still exists" means). A renamed or moved item counts 
                "#/components/schemas/Me/properties" and "email". Inline schemas inside operations are covered, because the
                pointer is the item's location in the contract. A schema that is renamed or moved loses its properties.
 An item is deprecated when it is marked `deprecated: true` itself, or (properties and parameters) when the $ref it points to
-resolves to something marked `deprecated: true`. Only local references ("#/...") are followed.
+resolves to something marked `deprecated: true`. Only local references ("#/...") are followed, including a path item that is a $ref.
+Property identity is a JSON pointer, so a deprecated property inside allOf/oneOf is identified by its list index; the contract has none today,
+and reordering such a list would read as a removal (fail closed).
 
 Standard library plus pyyaml (already one of the hashed CI tools).
 """
@@ -65,7 +67,8 @@ def is_deprecated(doc, node):
 
 def operations(doc):
     """Yield (path, METHOD, path item, operation) for every operation."""
-    for path, item in (doc.get("paths") or {}).items():
+    for path, raw in (doc.get("paths") or {}).items():
+        item = resolve(doc, raw)  # a path item may be a local $ref
         if not isinstance(item, dict):
             continue
         for method in METHODS:

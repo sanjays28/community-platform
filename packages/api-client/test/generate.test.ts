@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -48,6 +48,18 @@ describe("W1-S0-04 generator", () => {
     const out = tempDir();
     const result = run("--contract", join(out, "missing.yaml"), "--out", out);
     expect(result.status).not.toBe(0);
+    expect(existsSync(join(out, "schema.ts"))).toBe(false);
+    expect(existsSync(join(out, "operations.ts"))).toBe(false);
+  });
+
+  it("W1-S0-04 a duplicate operationId is refused and nothing is written (the client table is keyed by it)", () => {
+    const bad = tinyContract();
+    execFileSync("python3", ["-c", `import sys; p=sys.argv[1]; t=open(p).read().replace('operationId: post_thing','operationId: get_ping'); open(p,'w').write(t)`, bad]);
+    const out = tempDir();
+    const result = run("--contract", bad, "--out", out);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("get_ping");
+    expect(existsSync(join(out, "operations.ts"))).toBe(false);
   });
 
   it("W1-S0-04 an operation without an operationId is refused (the client and the mocks are keyed by it)", () => {

@@ -36,7 +36,7 @@ describe("W1-S0-04 operation table (the x- extensions the generated types do not
 
   it("W1-S0-04 idempotent is true exactly for the operations that declare an Idempotency-Key header", () => {
     const declared = new Set(fromContract.filter(({ op }) => op.parameters?.some((p) => p.name === "Idempotency-Key")).map(({ op }) => op.operationId));
-    expect(declared.size).toBe(85);
+    expect(declared.size).toBeGreaterThanOrEqual(85); // a floor: v1 only grows
     expect(new Set(operations.filter((o) => o.idempotent).map((o) => o.operationId))).toEqual(declared);
   });
 

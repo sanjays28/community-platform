@@ -149,7 +149,6 @@ def main(argv):
     os.makedirs(out_dir, exist_ok=True)
     base = load(contract)
     rows = []
-    wrote_base = False
     for index, (name, kind, check, b, h) in enumerate(build(base), 1):
         base_name = f"{index:02d}-base.yaml"
         head_name = f"{index:02d}-head.yaml"
@@ -157,11 +156,10 @@ def main(argv):
             with open(os.path.join(out_dir, file_name), "w", encoding="utf-8") as fh:
                 yaml.dump(doc, fh, Dumper=DUMPER, sort_keys=False, width=1000, allow_unicode=True)
         rows.append((name, kind, check, base_name, head_name))
-        wrote_base = True
     with open(os.path.join(out_dir, "samples.tsv"), "w", encoding="utf-8") as fh:
         for row in rows:
             fh.write("\t".join(row) + "\n")
-    print(f"wrote {len(rows)} samples to {out_dir}" if wrote_base else "no samples")
+    print(f"wrote {len(rows)} samples to {out_dir}")
     return 0
 
 

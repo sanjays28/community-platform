@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ const run = (...args: string[]) => spawnSync("node", [GENERATE, ...args], { enco
 const read = (dir: string, file: string) => readFileSync(join(dir, file), "utf-8");
 const tempDir = () => mkdtempSync(join(tmpdir(), "w1-s0-04-mocks-"));
 
-function tinyContract(withOperationId = true): string {
+function tinyContract(withOperationId = true, extra: string[] = []): string {
   const file = join(tempDir(), "openapi.yaml");
   writeFileSync(
     file,
@@ -29,6 +29,7 @@ function tinyContract(withOperationId = true): string {
       "      operationId: delete_thing",
       "      responses:",
       "        '204': {description: gone}",
+      ...extra,
       "components:",
       "  schemas:",
       "    Thing: {type: object, properties: {id: {type: string}}}",
@@ -78,6 +79,31 @@ describe("W1-S0-04 mock generator", () => {
     const result = run("--contract", tinyContract(false), "--out", tempDir());
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("operationId");
+  });
+
+  it("W1-S0-04 a duplicate operationId is refused and nothing is written", () => {
+    const contract = tinyContract(true, ["  /v1/other:", "    get:", "      operationId: get_thing", "      responses:", "        '200': {description: ok}"]);
+    const out = tempDir();
+    const result = run("--contract", contract, "--out", out);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("get_thing");
+    expect(existsSync(join(out, "operations.ts"))).toBe(false);
+  });
+
+  it("W1-S0-04 an operation without any 2xx response is refused", () => {
+    const contract = tinyContract(true, ["  /v1/broken:", "    get:", "      operationId: get_broken", "      responses:", "        '404': {description: missing}"]);
+    const result = run("--contract", contract, "--out", tempDir());
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("get_broken");
+  });
+
+  it("W1-S0-04 a method msw cannot mock (TRACE) is refused, never skipped, so no operation is left without a handler", () => {
+    const contract = tinyContract(true, ["  /v1/traced:", "    trace:", "      operationId: trace_it", "      responses:", "        '200': {description: ok}"]);
+    const out = tempDir();
+    const result = run("--contract", contract, "--out", out);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("TRACE");
+    expect(existsSync(join(out, "operations.ts"))).toBe(false);
   });
 
   it("W1-S0-04 the committed generated files are exactly what the real contract produces (CI fails if stale)", () => {

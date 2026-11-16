@@ -89,6 +89,16 @@ class RuleTests(unittest.TestCase):
         head["paths"]["/v1/things"]["put"] = head["paths"]["/v1/things"].pop("post")
         self.assertEqual(len(self.violations(base, head)), 1)
 
+    def test_w1_s0_04_operation_behind_a_path_item_ref_is_still_protected(self):
+        base = doc()
+        base["components"]["pathItems"] = {"Other": {"get": {"operationId": "get_other", "deprecated": True, "responses": {"200": {"description": "ok"}}}}}
+        base["paths"]["/v1/other"] = {"$ref": "#/components/pathItems/Other"}
+        head = copy.deepcopy(base)
+        del head["paths"]["/v1/other"]
+        out = self.violations(base, head)
+        self.assertEqual(len(out), 1)
+        self.assertIn("operation GET /v1/other", out[0])
+
     def test_w1_s0_04_removing_an_operation_that_was_not_deprecated_is_left_to_oasdiff(self):
         base = doc()
         head = copy.deepcopy(base)
