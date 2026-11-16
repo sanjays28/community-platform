@@ -401,6 +401,7 @@ version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "pydantic" },
     { name = "uvicorn" },
 ]
 
@@ -415,6 +416,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.162,<0.163" },
+    { name = "pydantic", specifier = ">=2.14,<3" },
     { name = "uvicorn", specifier = ">=0.54,<0.55" },
 ]
 
