@@ -4,7 +4,7 @@
 # Temporary folders come from mktemp and are left for the runner to discard (nothing is deleted here).
 # Fake secrets are built at run time and never committed.
 # Needs on PATH: python3 with pyyaml and pip-licenses (the hashed CI tool venv), uv, pnpm, node, git, tar.
-# Needs: backend/.venv (uv sync --locked), node_modules (pnpm install --frozen-lockfile), tools/ci/redocly/node_modules,
+# Needs: oasdiff (tools/ci/install_oasdiff.sh; set OASDIFF_BIN if it is not on PATH), backend/.venv (uv sync --locked), node_modules (pnpm install --frozen-lockfile), tools/ci/redocly/node_modules,
 #        and the gitleaks binary at $GITLEAKS_BIN (default: gitleaks on PATH). Network is needed for the web install.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -111,6 +111,28 @@ printf 'x: 1\n' >"$o/docs/04-specs/api/.redocly.lint-ignore.yaml"
 expect_fail_with "openapi: a Redocly ignore file is refused" "Redocly ignore file" bash "$o/tools/ci/check_openapi_drift.sh" "$o"
 printf 'openapi: 3.0.3\ninfo:\n  title: proof\n  version: "1"\npaths: {}\n' >"$TMP/bad-api.yaml"
 expect_fail_with "redocly: a contract with problems" "Redocly reported" bash -c "set -o pipefail; '$REDOCLY' lint '$TMP/bad-api.yaml' --config '$ROOT/docs/04-specs/api/redocly.yaml' --format=json | python3 '$ROOT/tools/ci/check_redocly_zero.py'"
+
+# 3b. Breaking-change check (W1-S0-04): one row per sample built from a temporary copy of the real contract. v1 is additive
+#     only. Pass cases must pass; every kind of removal must fail with the expected reason. The five "*-with-deprecation"
+#     removals are caught by check_deprecated_removals.py, because oasdiff never reports them (a past sunset is "sanctioned").
+BREAK=$TMP/breaking; mkdir -p "$BREAK"
+if python3 tools/ci/make_breaking_samples.py "$BREAK" >"$TMP/breaking-samples.log" 2>&1; then
+  while IFS=$'\t' read -r name kind id basef headf; do
+    if [ "$kind" = pass ]; then
+      expect_pass "breaking: $name" bash tools/ci/check_openapi_breaking.sh "$BREAK/$basef" "$BREAK/$headf"
+    else
+      case "$id" in
+        *-with-deprecation) pattern="deprecated in the base contract and missing from the head contract" ;;
+        *) pattern="\\[$id\\]" ;;
+      esac
+      expect_fail_with "breaking: $name ($id)" "$pattern" bash tools/ci/check_openapi_breaking.sh "$BREAK/$basef" "$BREAK/$headf"
+    fi
+  done <"$BREAK/samples.tsv"
+else
+  report "breaking-change samples (built from the real contract)" setup "SETUP FAILED (see $TMP/breaking-samples.log)"
+fi
+printf '%s  oasdiff_1.37.0_linux_amd64.tar.gz\n%s  oasdiff_1.37.0_linux_arm64.tar.gz\n%s  oasdiff_1.37.0_darwin_all.tar.gz\n' "$(printf '0%.0s' $(seq 64))" "$(printf '0%.0s' $(seq 64))" "$(printf '0%.0s' $(seq 64))" >"$TMP/wrong-oasdiff.sha256"
+expect_fail_with "oasdiff download: a wrong checksum is rejected" "FAILED|did NOT match" env OASDIFF_SHA_FILE="$TMP/wrong-oasdiff.sha256" bash tools/ci/install_oasdiff.sh "$TMP/oasdiff-wrong"
 
 # 4. Brand lint: the product name (read from the config at run time, never written in the repo) and a raw colour.
 NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['product']['name'])" "$BRAND_CONFIG/platform/brand.json")

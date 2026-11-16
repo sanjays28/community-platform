@@ -1,0 +1,8 @@
+api-operation-id-removed err
+api-schema-removed err
+response-optional-property-removed err
+response-optional-write-only-property-removed err
+response-required-write-only-property-removed err
+response-property-enum-value-removed err
+optional-response-header-removed err
+response-non-success-status-removed err
