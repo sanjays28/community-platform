@@ -1,0 +1,31 @@
+# Licence allow list for the CI licence check (W1-S0-02), from Engineering 44: MIT, BSD, Apache 2.0, ISC, and MPL 2.0 by review.
+# Anything that is not listed here fails CI. Unknown licences fail. No GPL or AGPL without the founder's written approval.
+# Format, one rule per line: kind | licence | packages (comma separated, * allowed, blank = any package) | reason
+#   allow     : the licence is allowed (for the named packages only, if any are named)
+#   exception : a named approval for specific packages (packages are required)
+# Every line needs a reason. Expressions such as "A OR B" pass if one side is allowed, "A AND B" needs both sides allowed.
+# Production and development packages, JavaScript and Python, use the same list. Approvals dated 16 November 2026 are the founder's.
+
+# Eng 44 list
+allow | MIT | | Eng 44
+allow | MIT License | | classifier spelling of MIT used by some Python packages (Eng 44)
+allow | BSD-2-Clause | | Eng 44 (BSD)
+allow | BSD-3-Clause | | Eng 44 (BSD)
+allow | BSD License | | classifier text for BSD-style licences used by some Python packages, for example httpx (Eng 44, BSD)
+allow | Apache-2.0 | | Eng 44
+allow | ISC | | Eng 44
+
+# Added by founder approval, 16 November 2026 (permissive licences found in the current dependency tree)
+allow | 0BSD | | permissive, approved 16 Nov 2026 (tslib)
+allow | BlueOak-1.0.0 | | permissive, approved 16 Nov 2026 (lru-cache, minimatch)
+allow | CC0-1.0 | | public domain dedication, approved 16 Nov 2026 (language-subtag-registry data)
+allow | Python-2.0 | | permissive, approved 16 Nov 2026 (argparse)
+allow | PSF-2.0 | | permissive, approved 16 Nov 2026 (typing_extensions)
+allow | CC-BY-4.0 | caniuse-lite | data licence, attribution only, approved 16 Nov 2026 for this package only
+
+# MPL 2.0 is allowed by review, for the named packages only (weak file-level copyleft; used unmodified, not redistributed)
+allow | MPL-2.0 | certifi,pathspec,axe-core,lightningcss,lightningcss-* | reviewed and approved 16 Nov 2026, unmodified
+allow | Mozilla Public License 2.0 (MPL 2.0) | certifi,pathspec | pip-licenses spelling of MPL-2.0, same review as above
+
+# Named exception
+exception | LGPL-3.0-or-later | @img/sharp-libvips-* | founder approval 16 Nov 2026: unmodified native library used by Next.js image handling, not redistributed; lawyer to confirm before the pilot (legal checklist item 22)
