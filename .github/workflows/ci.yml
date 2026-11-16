@@ -178,8 +178,10 @@ jobs:
           persist-credentials: false
       - name: Download gitleaks and verify its pinned checksum
         run: bash tools/ci/install_gitleaks.sh "$RUNNER_TEMP/gitleaks"
-      - name: Scan the full history for secrets
-        run: '"$RUNNER_TEMP/gitleaks/gitleaks" git --redact --no-banner --exit-code 1 .'
+      - name: The secret scan configuration and ignore list are the approved ones
+        run: bash tools/ci/check_gitleaks_config.sh
+      - name: Scan the full history for secrets (explicit config, so no other config file is read)
+        run: '"$RUNNER_TEMP/gitleaks/gitleaks" git --redact --no-banner --exit-code 1 --config tools/ci/gitleaks.toml .'
 
   ci-proof:
     name: ci-proof

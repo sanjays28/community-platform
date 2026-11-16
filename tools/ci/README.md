@@ -66,7 +66,7 @@ None of these is shipped or a project dependency. All are installed only in CI, 
 | --- | --- | --- |
 | pyyaml, pip-licenses, prettytable, wcwidth | pyyaml runs the API contract generator; pip-licenses lists Python licences for the licence check (prettytable and wcwidth are its dependencies) | `tools/ci/requirements-ci.txt`, with hashes |
 | Redocly CLI 2.77.0 | lints the API contract (zero errors and warnings) | `tools/ci/redocly/pnpm-lock.yaml` (integrity hash), installed with `--frozen-lockfile` |
-| gitleaks 8.30.1 | secret scan of the full history | release binary, SHA-256 checked against `tools/ci/gitleaks.sha256` |
+| gitleaks 8.30.1 | secret scan of the full history | release binary, SHA-256 checked against `tools/ci/gitleaks.sha256`. The scan runs with the explicit `tools/ci/gitleaks.toml` (a `.gitleaks.toml` elsewhere is ignored), and `check_gitleaks_config.sh` fails if that file or `.gitleaksignore` (exactly two approved fingerprints) changes |
 
 ## Licence allow list
 

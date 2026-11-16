@@ -62,6 +62,13 @@ class WorkflowTests(unittest.TestCase):
         for line in re.findall(r"(?m)^\s+run: (.+)$", text):
             self.assertNotRegex(line, r"\$\{\{\s*github\.(event|head_ref|base_ref)", line)
 
+    def test_w1_s0_02_gitleaks_scan_uses_the_approved_config_after_the_gate(self):
+        text = read()
+        gate = text.index("check_gitleaks_config.sh")
+        scan = text.index("gitleaks\" git --redact")
+        self.assertLess(gate, scan)
+        self.assertIn("--config tools/ci/gitleaks.toml", text)
+
     def test_w1_s0_02_every_job_has_a_timeout_and_a_fixed_runner(self):
         text = read()
         jobs = job_names(text)

@@ -140,8 +140,25 @@ for d in "$g_bad" "$g_good"; do mkdir -p "$d"; git -C "$d" init -q; done
 printf 'token = "%s"\n' "$(python3 -c "import secrets,string; print('ghp_' + ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(36)))")" >"$g_bad/settings.txt"
 printf 'name = "not a secret"\n' >"$g_good/settings.txt"
 for d in "$g_bad" "$g_good"; do git -C "$d" add -A && git -C "$d" -c user.name=ci-proof -c user.email=ci-proof@example.invalid -c commit.gpgsign=false commit -q -m "sample"; done
-expect_pass "gitleaks good sample" inside "$g_good" "$GITLEAKS" git --redact --no-banner --exit-code 1 .
-expect_fail_with "gitleaks: a secret in history" "leaks found" inside "$g_bad" "$GITLEAKS" git --redact --no-banner --exit-code 1 .
+GL_CONFIG=$ROOT/tools/ci/gitleaks.toml
+expect_pass "gitleaks good sample" inside "$g_good" "$GITLEAKS" git --redact --no-banner --exit-code 1 --config "$GL_CONFIG" .
+expect_fail_with "gitleaks: a secret in history" "leaks found" inside "$g_bad" "$GITLEAKS" git --redact --no-banner --exit-code 1 --config "$GL_CONFIG" .
+# A pull request must not be able to silence the scan: the explicit config wins over a repo-root .gitleaks.toml,
+# and the gate refuses any change to the approved config and to the two approved ignore fingerprints.
+g_rogue=$TMP/leak-rogue; mkdir -p "$g_rogue"; git -C "$g_rogue" init -q
+cp "$g_bad/settings.txt" "$g_rogue/settings.txt"
+printf '[extend]\nuseDefault = true\n[allowlist]\npaths = [".*"]\n' >"$g_rogue/.gitleaks.toml"
+git -C "$g_rogue" add -A && git -C "$g_rogue" -c user.name=ci-proof -c user.email=ci-proof@example.invalid -c commit.gpgsign=false commit -q -m "sample"
+expect_fail_with "gitleaks: a rogue root .gitleaks.toml does not silence it" "leaks found" inside "$g_rogue" "$GITLEAKS" git --redact --no-banner --exit-code 1 --config "$GL_CONFIG" .
+gl_tree() { local d; d=$(mktemp -d "$TMP/gltree.XXXXXX"); mkdir -p "$d/tools/ci"; cp "$ROOT/tools/ci/gitleaks.toml" "$d/tools/ci/" 2>/dev/null; cp "$ROOT/.gitleaksignore" "$d/"; printf '%s\n' "$d"; }
+expect_pass "gitleaks config gate (real repository)" bash tools/ci/check_gitleaks_config.sh
+t=$(gl_tree); expect_pass "gitleaks config gate (approved files only)" bash tools/ci/check_gitleaks_config.sh "$t"
+t=$(gl_tree); printf 'abcdef0123456789abcdef0123456789abcdef01:settings.txt:github-pat:1\n' >>"$t/.gitleaksignore"
+expect_fail_with "gitleaks gate: an extra ignore fingerprint" "gitleaksignore" bash tools/ci/check_gitleaks_config.sh "$t"
+t=$(gl_tree); printf '[allowlist]\npaths = [".*"]\n' >>"$t/tools/ci/gitleaks.toml"
+expect_fail_with "gitleaks gate: a changed config" "gitleaks.toml" bash tools/ci/check_gitleaks_config.sh "$t"
+t=$(gl_tree); : >"$t/tools/ci/gitleaks.toml"
+expect_fail_with "gitleaks gate: an emptied config" "gitleaks.toml" bash tools/ci/check_gitleaks_config.sh "$t"
 python3 - "$ROOT/tools/ci/gitleaks.sha256" "$TMP/wrong.sha256" <<'PY'
 import sys
 with open(sys.argv[1]) as src, open(sys.argv[2], "w") as dst:
