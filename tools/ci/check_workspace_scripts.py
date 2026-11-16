@@ -42,14 +42,20 @@ def check(root):
     if not globs:
         return ["pnpm-workspace.yaml lists no packages"]
     found = 0
+    names = []
     for pattern in globs:
+        if pattern.startswith("!") or "**" in pattern:
+            problems.append(f"unsupported workspace pattern '{pattern}' (negations and ** are not understood: fail closed)")
+            continue
         for directory in sorted(glob.glob(os.path.join(root, pattern))):
             manifest = os.path.join(directory, "package.json")
             if not os.path.isfile(manifest):
                 continue
             found += 1
-            data = json.load(open(manifest, encoding="utf-8"))
+            with open(manifest, encoding="utf-8") as fh:
+                data = json.load(fh)
             name = data.get("name", os.path.relpath(directory, root))
+            names.append(name)
             scripts = data.get("scripts", {})
             required = ("typecheck",) + (WEB_REQUIRED if name == WEB_NAME else ())
             for script in required:
@@ -57,6 +63,8 @@ def check(root):
                     problems.append(f"{name} has no '{script}' script")
     if not found:
         problems.append("no workspace package.json files found")
+    if WEB_NAME not in names:
+        problems.append(f"{WEB_NAME} is not in the workspace (its lint, test and build steps would match nothing)")
     return problems
 
 

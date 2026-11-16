@@ -13,10 +13,12 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 
 def make_workspace(web_scripts, pkg_scripts):
     root = tempfile.mkdtemp()
-    open(os.path.join(root, "pnpm-workspace.yaml"), "w").write("packages:\n  - web\n  - packages/*\n")
+    with open(os.path.join(root, "pnpm-workspace.yaml"), "w") as fh:
+        fh.write("packages:\n  - web\n  - packages/*\n")
     for rel, name, scripts in [("web", "@platform/web", web_scripts), ("packages/ui", "@platform/ui", pkg_scripts)]:
         os.makedirs(os.path.join(root, rel), exist_ok=True)
-        json.dump({"name": name, "scripts": scripts}, open(os.path.join(root, rel, "package.json"), "w"))
+        with open(os.path.join(root, rel, "package.json"), "w") as fh:
+            json.dump({"name": name, "scripts": scripts}, fh)
     return root
 
 
@@ -43,6 +45,30 @@ class WorkspaceScriptTests(unittest.TestCase):
 
     def test_w1_s0_02_missing_workspace_file_fails(self):
         self.assertTrue(cw.check(tempfile.mkdtemp()))
+
+    def test_w1_s0_02_workspace_without_web_fails(self):
+        root = tempfile.mkdtemp()
+        with open(os.path.join(root, "pnpm-workspace.yaml"), "w") as fh:
+            fh.write("packages:\n  - packages/*\n")
+        os.makedirs(os.path.join(root, "packages", "ui"))
+        with open(os.path.join(root, "packages", "ui", "package.json"), "w") as fh:
+            json.dump({"name": "@platform/ui", "scripts": {"typecheck": "tsc"}}, fh)
+        problems = cw.check(root)
+        self.assertTrue(any("@platform/web" in p for p in problems))
+
+    def test_w1_s0_02_unsupported_workspace_patterns_fail_closed(self):
+        for pattern in ("!web", "apps/**"):
+            root = make_workspace(GOOD_WEB, {"typecheck": "tsc"})
+            with open(os.path.join(root, "pnpm-workspace.yaml"), "a") as fh:
+                fh.write(f"  - '{pattern}'\n")
+            problems = cw.check(root)
+            self.assertTrue(any("unsupported" in p for p in problems), pattern)
+
+    def test_w1_s0_02_quoted_and_commented_workspace_entries_are_read(self):
+        root = make_workspace(GOOD_WEB, {"typecheck": "tsc"})
+        with open(os.path.join(root, "pnpm-workspace.yaml"), "w") as fh:
+            fh.write("# comment\npackages:\n  - 'web'   # the app\n  - \"packages/*\"\n")
+        self.assertEqual(cw.check(root), [])
 
     def test_w1_s0_02_real_repository_passes(self):
         self.assertEqual(cw.check(REPO), [])

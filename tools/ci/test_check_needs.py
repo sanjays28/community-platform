@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_needs as cn  # noqa: E402
@@ -33,10 +34,10 @@ class GateTests(unittest.TestCase):
         self.assertTrue(cn.evaluate(""))
 
     def test_w1_s0_02_cli_exit_codes(self):
-        os.environ["NEEDS_JSON"] = needs(a="success")
-        self.assertEqual(cn.main(), 0)
-        os.environ["NEEDS_JSON"] = needs(a="failure")
-        self.assertEqual(cn.main(), 1)
+        with mock.patch.dict(os.environ, {"NEEDS_JSON": needs(a="success")}):
+            self.assertEqual(cn.main(), 0)
+        with mock.patch.dict(os.environ, {"NEEDS_JSON": needs(a="failure")}):
+            self.assertEqual(cn.main(), 1)
 
 
 if __name__ == "__main__":

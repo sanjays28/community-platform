@@ -19,6 +19,11 @@ ALLOW_TEXT = "\n".join(
 )
 
 
+def write(path, text):
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
 def rules():
     return cl.parse_allow(ALLOW_TEXT.splitlines())
 
@@ -62,6 +67,18 @@ class LicenceCheckTests(unittest.TestCase):
         bad = js(**{"LGPL-3.0-or-later": ["some-other-lgpl-package"]})
         self.assertEqual(len(cl.check([], bad, rules())), 1)
 
+    def test_w1_s0_02_nested_parentheses_are_read(self):
+        self.assertEqual(cl.check([py("a", "(MIT OR GPL-3.0-only) AND Apache-2.0")], {}, rules()), [])
+        self.assertEqual(len(cl.check([py("a", "(GPL-3.0-only OR AGPL-3.0-only) AND MIT")], {}, rules())), 1)
+
+    def test_w1_s0_02_and_binds_tighter_than_or(self):
+        self.assertEqual(cl.check([py("a", "GPL-3.0-only AND MIT OR Apache-2.0")], {}, rules()), [])
+        self.assertEqual(len(cl.check([py("a", "GPL-3.0-only AND MIT OR AGPL-3.0-only")], {}, rules())), 1)
+
+    def test_w1_s0_02_odd_forms_fail_closed(self):
+        for lic in ("GPL-2.0-only WITH Classpath-exception-2.0", "MIT or Apache-2.0", "MIT License; BSD License", "SEE LICENSE IN LICENSE"):
+            self.assertEqual(len(cl.check([py("a", lic)], {}, rules())), 1, lic)
+
     def test_w1_s0_02_python_names_are_normalised(self):
         self.assertEqual(cl.check([py("Axe_Core", "MPL-2.0")], {}, rules()), [])
 
@@ -78,24 +95,25 @@ class LicenceCheckTests(unittest.TestCase):
     def test_w1_s0_02_empty_input_fails_instead_of_passing_silently(self):
         d = tempfile.mkdtemp()
         allow = os.path.join(d, "allow.txt")
-        open(allow, "w").write(ALLOW_TEXT)
         empty = os.path.join(d, "empty.json")
-        open(empty, "w").write("[]")
+        write(allow, ALLOW_TEXT)
+        write(empty, "[]")
         self.assertEqual(cl.main(["--allow", allow, "--python-json", empty]), 1)
 
     def test_w1_s0_02_cli_exit_codes(self):
         d = tempfile.mkdtemp()
         allow = os.path.join(d, "allow.txt")
-        open(allow, "w").write(ALLOW_TEXT)
         good = os.path.join(d, "good.json")
-        open(good, "w").write('[{"Name": "a", "Version": "1", "License": "MIT"}]')
         bad = os.path.join(d, "bad.json")
-        open(bad, "w").write('[{"Name": "a", "Version": "1", "License": "GPL-3.0-only"}]')
+        write(allow, ALLOW_TEXT)
+        write(good, '[{"Name": "a", "Version": "1", "License": "MIT"}]')
+        write(bad, '[{"Name": "a", "Version": "1", "License": "GPL-3.0-only"}]')
         self.assertEqual(cl.main(["--allow", allow, "--python-json", good]), 0)
         self.assertEqual(cl.main(["--allow", allow, "--python-json", bad]), 1)
 
     def test_w1_s0_02_real_allow_file_parses_and_covers_known_licences(self):
-        real = cl.parse_allow(open(os.path.join(HERE, "licences-allow.txt"), encoding="utf-8").read().splitlines())
+        with open(os.path.join(HERE, "licences-allow.txt"), encoding="utf-8") as fh:
+            real = cl.parse_allow(fh.read().splitlines())
         known = [
             py("x", "MIT License"),
             py("x", "BSD License"),
