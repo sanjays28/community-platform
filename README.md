@@ -17,4 +17,4 @@ make test     backend (pytest) and web (Vitest) tests
 make lint     Ruff, mypy, ESLint and TypeScript checks
 ```
 
-`make gen-client` and `make seed-demo` are placeholders that fail on purpose until tickets W1-S0-04 and W1-S0-05.
+`make gen-client` regenerates the typed API client and the mock handlers. `make seed-demo` regenerates the fictitious demo fixtures in `packages/api-mocks/fixtures`. Commit the result of either; CI fails if the committed files are stale.

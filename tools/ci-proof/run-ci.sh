@@ -162,6 +162,51 @@ printf '{"name":"web","msw":{"workerDirectory":["public"]}}\n' >"$TMP/msw-init/w
 expect_fail_with "mock service worker guard: mockServiceWorker.js in a public folder" "public folder" python3 tools/ci/check_no_mock_service_worker.py "$TMP/msw-public"
 expect_fail_with "mock service worker guard: msw init registration in package.json" "workerDirectory" python3 tools/ci/check_no_mock_service_worker.py "$TMP/msw-init"
 
+# 3d. Demo data (W1-S0-05): committed fixtures must match a fresh build, every fiction rule must catch its bad sample, and the
+#     generator must never read the clock. Bad samples are built at run time from parts and never committed.
+FIX=$ROOT/packages/api-mocks/fixtures
+mkdir -p "$TMP/demo-fresh" "$TMP/demo-stale"
+expect_pass "demo-data: build the fixtures from the generator" node packages/api-mocks/scripts/seed-demo.ts --out "$TMP/demo-fresh"
+expect_pass "demo-data: committed fixtures match a fresh build" diff -rq "$TMP/demo-fresh/sunrise-residency" "$FIX/sunrise-residency"
+cp -R "$FIX/sunrise-residency" "$TMP/demo-stale/"
+printf ' ' >>"$TMP/demo-stale/sunrise-residency/units.json"
+expect_fail_with "demo-data: an edited fixture file is stale" "differ" diff -rq "$TMP/demo-fresh/sunrise-residency" "$TMP/demo-stale/sunrise-residency"
+expect_pass "fiction scan: the real fixtures are fictitious" python3 tools/ci/check_fixtures_fiction.py
+expect_pass "fiction scan: the real generator source is deterministic" python3 tools/ci/check_fixtures_fiction.py --source-dir packages/api-mocks/seed
+fiction_case() { # slug json-of-one-record
+  mkdir -p "$TMP/fiction-$1"; cp "$FIX/fiction-allowlist.json" "$TMP/fiction-$1/"
+  printf '{"society_id":"s","items":[%s]}\n' "$2" >"$TMP/fiction-$1/units.json"
+}
+fiction_case phone '{"phone_e164":"+91'"9$(printf '%09d' 123456789)"'"}'
+fiction_case email '{"email":"a@'"gmail"'.com"}'
+fiction_case digits '{"note":"'"$(printf '%012d' 123456789012)"'"}'
+fiction_case ifsc '{"ifsc":"'"HDFC"'0123456"}'
+fiction_case pan '{"pan":"'"ABCDE"'1234F"}'
+fiction_case url '{"note":"see '"https"'://'"real"'-bank.com/pay"}'
+fiction_case token '{"note":"'"$(printf 'z%.0s' $(seq 1 40))"'"}'
+fiction_case name '{"billing_party_name":"'"Not A Person"'"}'
+expect_fail_with "fiction scan: a real-form mobile number" "phone" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-phone"
+expect_fail_with "fiction scan: an email outside example.invalid" "email" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-email"
+expect_fail_with "fiction scan: a long digit run" "digits" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-digits"
+expect_fail_with "fiction scan: a real-form IFSC" "ifsc" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-ifsc"
+expect_fail_with "fiction scan: a real-form PAN" "pan" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-pan"
+expect_fail_with "fiction scan: a web address outside the reserved names" "web address" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-url"
+expect_fail_with "fiction scan: a token-like string" "token-like" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-token"
+expect_fail_with "fiction scan: a name that is not a person of the society" "name" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-name"
+mkdir -p "$TMP/fiction-noallow"; printf '{"society_id":"s","items":[]}\n' >"$TMP/fiction-noallow/units.json"
+expect_exit "fiction scan: a missing allow list fails closed" 2 python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-noallow"
+for call in "Math.random()" "Date.now()" "new Date()" "performance.now()" "crypto.randomUUID()" "process.hrtime()"; do
+  slug=$(printf '%s' "$call" | tr -c 'A-Za-z' '-')
+  mkdir -p "$TMP/clock-$slug"; printf 'export const x = %s;\n' "$call" >"$TMP/clock-$slug/a.ts"
+  expect_fail_with "generator source: $call is refused" "reads the clock" python3 tools/ci/check_fixtures_fiction.py --source-dir "$TMP/clock-$slug"
+done
+mkdir -p "$TMP/clock-comment"; printf '// Date.now() is never used here\nexport const x = 1;\n' >"$TMP/clock-comment/a.ts"
+expect_pass "generator source: a comment that names a clock call is fine" python3 tools/ci/check_fixtures_fiction.py --source-dir "$TMP/clock-comment"
+mkdir -p "$TMP/seed-noval"
+expect_exit "seed-demo: an unknown shape is refused and writes nothing" 2 node packages/api-mocks/scripts/seed-demo.ts --shape nope --out "$TMP/seed-noval"
+expect_pass "seed-demo: the refused run wrote no file" bash -c '[ -z "$(ls -A "$1")" ]' _ "$TMP/seed-noval"
+expect_exit "seed-demo: a flag with no value is refused" 2 node packages/api-mocks/scripts/seed-demo.ts --out
+
 # 4. Brand lint: the product name (read from the config at run time, never written in the repo) and a raw colour.
 NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['product']['name'])" "$BRAND_CONFIG/platform/brand.json")
 for d in good name colour; do mkdir -p "$TMP/brand-$d/backend" "$TMP/brand-$d/web" "$TMP/brand-$d/packages"; done

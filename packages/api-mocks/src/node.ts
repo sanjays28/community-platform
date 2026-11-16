@@ -8,11 +8,11 @@ import type { Dataset, FixtureFile } from "./dataset.ts";
 import { createHandlers } from "./handlers.ts";
 import type { HandlerOptions, Overrides } from "./handlers.ts";
 
-/** The committed Sunrise Residency fixtures (make seed-demo). */
-export const DEFAULT_FIXTURES = fileURLToPath(new URL("../fixtures/sunrise-residency", import.meta.url));
+/** The committed Sunrise Residency fixtures (make seed-demo). A function, not a constant: importing this module must never touch the file system (the web tests import it under a browser-like environment). */
+export const defaultFixturesFolder = (): string => fileURLToPath(new URL("../fixtures/sunrise-residency", import.meta.url));
 
 /** Read a folder of fixture files into a dataset. Tests and demos only; the browser bundle gets its data another way. */
-export function loadFixtures(folder: string = DEFAULT_FIXTURES): Dataset {
+export function loadFixtures(folder: string = defaultFixturesFolder()): Dataset {
   const files: Record<string, FixtureFile> = {};
   for (const name of readdirSync(folder).sort()) {
     if (!name.endsWith(".json") || name === "manifest.json") continue;

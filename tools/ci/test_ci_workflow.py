@@ -132,6 +132,25 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("exit 1", target)
         self.assertNotIn("not implemented", target)
 
+    def test_w1_s0_05_demo_data_job_regenerates_the_fixtures_and_fails_on_stale_or_unsafe_files(self):
+        text = read()
+        self.assertIn("demo-data", job_names(text))
+        job = text.split("\n  demo-data:\n", 1)[1].split("\n  openapi-breaking:\n", 1)[0]
+        self.assertIn("--frozen-lockfile", job)
+        self.assertIn("pnpm --filter @platform/api-mocks test", job)
+        self.assertIn("pnpm --filter @platform/api-mocks run seed-demo", job)
+        self.assertIn("git status --porcelain -- packages/api-mocks/fixtures", job)
+        self.assertIn("python3 tools/ci/check_fixtures_fiction.py", job)
+        self.assertIn("python3 tools/ci/check_fixtures_fiction.py --source-dir packages/api-mocks/seed", job)
+
+    def test_w1_s0_05_makefile_seed_demo_runs_the_generator_and_is_no_longer_the_failing_stub(self):
+        with open(os.path.join(HERE, "..", "..", "Makefile"), encoding="utf-8") as fh:
+            makefile = fh.read()
+        target = makefile.split("\nseed-demo:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("pnpm --filter @platform/api-mocks run seed-demo", target)
+        self.assertNotIn("exit 1", target)
+        self.assertNotIn("not implemented", target)
+
 
 if __name__ == "__main__":
     unittest.main()

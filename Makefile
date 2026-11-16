@@ -40,6 +40,6 @@ gen-client:
 	pnpm --filter @platform/api-client run generate
 	pnpm --filter @platform/api-mocks run generate
 
-# Stub: it fails on purpose so nobody mistakes it for success.
+# Regenerates the fictitious Sunrise Residency demo fixtures in packages/api-mocks/fixtures (W1-S0-05). Commit the result.
 seed-demo:
-	@echo "seed-demo: not implemented until W1-S0-05" >&2; exit 1
+	pnpm --filter @platform/api-mocks run seed-demo

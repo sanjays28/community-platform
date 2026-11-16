@@ -198,6 +198,38 @@ jobs:
       - name: No mock service worker can ship
         run: python3 tools/ci/check_no_mock_service_worker.py
 
+  demo-data:
+    name: demo-data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pnpm (version from packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the locked JavaScript workspace
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: Demo data tests (engine, dataset, contract validation, fixture handlers)
+        run: pnpm --filter @platform/api-mocks test
+      - name: Regenerate the demo fixtures
+        run: pnpm --filter @platform/api-mocks run seed-demo
+      - name: The committed fixtures are up to date (any difference fails)
+        run: |
+          git status --porcelain -- packages/api-mocks/fixtures > "$RUNNER_TEMP/fixture-changes.txt"
+          cat "$RUNNER_TEMP/fixture-changes.txt"
+          test ! -s "$RUNNER_TEMP/fixture-changes.txt"
+      - name: The fixtures are fictitious (impossible phones, reserved emails, no long digit runs)
+        run: python3 tools/ci/check_fixtures_fiction.py
+      - name: The generator never reads the clock or an unseeded random source
+        run: python3 tools/ci/check_fixtures_fiction.py --source-dir packages/api-mocks/seed
+
   openapi-breaking:
     name: openapi-breaking
     runs-on: ubuntu-24.04
@@ -350,7 +382,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [backend, web, openapi, config-check, tokens, gen-client, openapi-breaking, brand-lint, licences, gitleaks, ci-proof]
+    needs: [backend, web, openapi, config-check, tokens, gen-client, demo-data, openapi-breaking, brand-lint, licences, gitleaks, ci-proof]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
