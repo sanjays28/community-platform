@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { cpSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -67,9 +67,10 @@ describe("W1-S0-06 loader", () => {
   });
 
   it("W1-S0-06 a missing file is refused with its name", () => {
-    const dir = copyConfig();
-    edit(dir, "platform/locales.json", () => {});
-    expect(() => loadConfigFromDir(join(dir, "nowhere"))).toThrow(ConfigError);
+    // A copy of config/ that leaves out locales.json (nothing is deleted).
+    const dir = mkdtempSync(join(tmpdir(), "w1-s0-06-config-missing-"));
+    cpSync(REAL_CONFIG_DIR, dir, { recursive: true, filter: (source) => !source.endsWith("locales.json") });
+    expectError(dir, "locales.json");
   });
 
   it("W1-S0-06 a default language that is not enabled is refused", () => {
