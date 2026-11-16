@@ -15,7 +15,11 @@ import json, os, re, sys
 
 CODE_EXT = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".css", ".scss", ".html", ".jinja", ".j2", ".json", ".yaml", ".yml", ".md"}
 COLOR_EXT = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".css", ".scss", ".html", ".jinja", ".j2"}
-SKIP_DIRS = {"node_modules", ".venv", ".next", "dist", "build", "__pycache__", ".git", "generated", "coverage", ".expo"}
+SKIP_DIRS = {"node_modules", ".venv", ".next", "dist", "build", "__pycache__", ".git", "coverage", ".expo"}
+# Deliberate difference from the starter copy (W1-S0-06): the starter skipped every folder named "generated" at any depth,
+# which could hide a raw colour or the product name in hand-written code. Only the token build output is skipped, by exact path.
+# This can only make the lint stricter, never skip more than the starter did.
+GENERATED_DIRS = {"packages/config/generated"}
 COLOR_RE = re.compile(r"(?<![\w&])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgb|rgba|hsl|hsla)\s*\(")
 
 def names(config_dir):
@@ -40,7 +44,10 @@ def main(argv):
     found = 0
     for root in roots:
         for dp, dns, fns in os.walk(root):
-            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            dns[:] = [
+                d for d in dns
+                if d not in SKIP_DIRS and os.path.normpath(os.path.join(dp, d)).replace(os.sep, "/") not in GENERATED_DIRS
+            ]
             for fn in fns:
                 ext = os.path.splitext(fn)[1]
                 if ext not in CODE_EXT:

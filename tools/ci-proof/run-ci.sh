@@ -13,8 +13,8 @@ TMP=$(mktemp -d)
 GITLEAKS=${GITLEAKS_BIN:-gitleaks}
 REDOCLY=$ROOT/tools/ci/redocly/node_modules/.bin/redocly
 VENV=$ROOT/backend/.venv/bin
-BRAND_LINT=$ROOT/docs/04-specs/config/starter/scripts/config/brand_lint.py
-BRAND_CONFIG=$ROOT/docs/04-specs/config/starter/config
+BRAND_LINT=$ROOT/scripts/config/brand_lint.py
+BRAND_CONFIG=$ROOT/config
 failures=0
 printf '%-58s %-9s %s\n' "CHECK" "EXPECTED" "RESULT"
 printf '%-58s %-9s %s\n' "-----" "--------" "------"
@@ -120,6 +120,54 @@ printf 'a { color: #ff0000; }\n' >"$TMP/brand-colour/web/x.css"
 expect_pass "brand lint good sample" inside "$TMP/brand-good" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
 expect_fail_with "brand lint: product name in code" "brand name in code" inside "$TMP/brand-name" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
 expect_fail_with "brand lint: raw colour in code" "raw colour value" inside "$TMP/brand-colour" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+
+# 4b. Brand lint tightening (W1-S0-06): only the token build output folder is skipped, by exact path. A folder that is merely
+#     named "generated" elsewhere is scanned, so a colour or the product name cannot hide there.
+mkdir -p "$TMP/brand-gen-other/web/generated" "$TMP/brand-gen-other/backend" "$TMP/brand-gen-other/packages" \
+  "$TMP/brand-gen-ok/packages/config/generated" "$TMP/brand-gen-ok/backend" "$TMP/brand-gen-ok/web"
+printf 'a { color: #ff0000; }\n' >"$TMP/brand-gen-other/web/generated/x.css"
+printf 'a { color: #ff0000; }\n' >"$TMP/brand-gen-ok/packages/config/generated/tokens.css"
+expect_fail_with "brand lint: colour in a non-token generated folder" "raw colour value" inside "$TMP/brand-gen-other" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_pass "brand lint: token build output folder is skipped by exact path" inside "$TMP/brand-gen-ok" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web packages
+expect_pass "brand lint: the real tree is clean against the live config" inside "$ROOT" python3 "$BRAND_LINT" "$BRAND_CONFIG" backend web mobile packages
+
+# 4c. Config checks (W1-S0-06): config/ must validate, and the committed token files must match what config/ builds.
+expect_pass "config check: the real config/ validates" python3 "$ROOT/scripts/config/validate_config.py" "$ROOT/config"
+cp -R "$ROOT/config" "$TMP/config-bad"
+python3 - "$TMP/config-bad/platform/brand.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+data = json.load(open(path, encoding="utf-8"))
+del data["product"]["short_name"]
+json.dump(data, open(path, "w", encoding="utf-8"))
+PY
+expect_fail_with "config check: a required brand field is missing" "short_name.*required" python3 "$ROOT/scripts/config/validate_config.py" "$TMP/config-bad"
+mkdir -p "$TMP/tokens-good"
+expect_pass "tokens: build from the real config/" node "$ROOT/packages/config/scripts/build-tokens.ts" --config "$ROOT/config" --out "$TMP/tokens-good"
+expect_pass "tokens: committed generated files match a fresh build" diff -r -x schema-types.ts "$TMP/tokens-good" "$ROOT/packages/config/generated"
+cp -R "$ROOT/config" "$TMP/config-stale"
+python3 - "$TMP/config-stale/platform/theme.json" <<'PY'
+import json, re, sys
+path = sys.argv[1]
+data = json.load(open(path, encoding="utf-8"))
+done = False
+def walk(node):
+    global done
+    items = node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ()
+    for key, value in items:
+        if done:
+            return
+        if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            node[key] = "#123456" if value.lower() != "#123456" else "#654321"
+            done = True
+            return
+        walk(value)
+walk(data)
+json.dump(data, open(path, "w", encoding="utf-8"))
+PY
+mkdir -p "$TMP/tokens-stale"
+node "$ROOT/packages/config/scripts/build-tokens.ts" --config "$TMP/config-stale" --out "$TMP/tokens-stale" >/dev/null 2>&1
+expect_fail_with "tokens: a changed theme colour makes the committed files stale" "differ" diff -r -x schema-types.ts "$TMP/tokens-stale" "$ROOT/packages/config/generated"
 
 # 5. Licences: the allow list rejects what it should (the real trees are checked by the licences job).
 ALLOW=$ROOT/tools/ci/licences-allow.txt
