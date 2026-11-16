@@ -56,7 +56,7 @@ These rules are tripwires for known bad patterns, not a full review. They are na
 
 # Main CI (W1-S0-02)
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`. Its jobs: `backend` (ruff, format check, mypy, pytest), `web` (frozen install, typecheck, eslint, vitest, `next build`), `openapi` (the generated contract matches its generator, then Redocly lint with zero errors and zero warnings), `brand-lint`, `licences`, `gitleaks`, `ci-proof`, and `ci-gate`. `ci-gate` depends on all the others and fails if any of them failed, was skipped or was cancelled. When branch protection is available the required checks are `ci-gate`, `docs` and the seven `security.yml` jobs.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`. Its jobs: `backend` (ruff, format check, mypy, pytest), `web` (frozen install, typecheck, eslint, vitest, `next build`), `openapi` (the generated contract matches its generator, then Redocly lint with zero errors and zero warnings), `config-check` (`scripts/config/validate_config.py config`), `tokens` (config package tests, then the token build must leave `packages/config/generated` unchanged), `brand-lint` (reads the live `config/`), `licences`, `gitleaks`, `ci-proof`, and `ci-gate`. `ci-gate` depends on all the others and fails if any of them failed, was skipped or was cancelled. When branch protection is available the required checks are `ci-gate`, `docs` and the seven `security.yml` jobs.
 
 ## New CI-only tools and why
 
@@ -64,7 +64,7 @@ None of these is shipped or a project dependency. All are installed only in CI, 
 
 | Tool | Why | How it is pinned |
 | --- | --- | --- |
-| pyyaml, pip-licenses, prettytable, wcwidth | pyyaml runs the API contract generator; pip-licenses lists Python licences for the licence check (prettytable and wcwidth are its dependencies) | `tools/ci/requirements-ci.txt`, with hashes |
+| pyyaml, pip-licenses, prettytable, wcwidth, jsonschema and its four supporting packages (attrs, referencing, rpds-py, jsonschema-specifications) | pyyaml runs the API contract generator; pip-licenses lists Python licences for the licence check (prettytable and wcwidth are its dependencies); jsonschema runs `scripts/config/validate_config.py` (W1-S0-06) | `tools/ci/requirements-ci.txt`, with hashes |
 | Redocly CLI 2.77.0 | lints the API contract (zero errors and warnings) | `tools/ci/redocly/pnpm-lock.yaml` (integrity hash), installed with `--frozen-lockfile` |
 | gitleaks 8.30.1 | secret scan of the full history | release binary, SHA-256 checked against `tools/ci/gitleaks.sha256`. The scan runs with the explicit `tools/ci/gitleaks.toml` (a `.gitleaks.toml` elsewhere is ignored), and `check_gitleaks_config.sh` fails if that file or `.gitleaksignore` (exactly two approved fingerprints) changes |
 
@@ -83,9 +83,9 @@ bash tools/ci-proof/run-ci.sh   # needs the hashed CI venv on PATH, backend/.ven
 
 ## Known limits
 
-- Brand lint reads the starter config in `docs/04-specs/config/starter` until W1-S0-06 copies `config/`. It skips folders named `build`, `dist`, `generated` and `coverage` by design.
+- Brand lint reads the live `config/`. It skips `build`, `dist`, `coverage` and similar folders by design, and skips token output only at the exact path `packages/config/generated`. This is a deliberate difference from the starter copy, which skipped every folder named `generated`; it can only be stricter.
 - No PostgreSQL service container yet, and no OpenAPI breaking-change diff (W1-S0-04).
-- The config check and token freshness check wait for W1-S0-06.
+- `config-check` and `tokens` run only the validator and the token build. They do not check that every colour in the web app comes from a token (brand lint covers raw colour values only).
 - `ci-gate` only covers the jobs of `ci.yml`.
 - `check_workspace_scripts.py` checks that the scripts exist, not what they do. A package that defines `typecheck` as `echo ok` would pass.
 - The checks run from the pull request's own files, so a pull request can edit a rule, a gate or a workflow. This needs CODEOWNERS and branch protection (GitHub Pro) to close.
