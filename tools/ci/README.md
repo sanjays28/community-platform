@@ -53,3 +53,38 @@ These rules are tripwires for known bad patterns, not a full review. They are na
 
 `.claude/settings.json` refuses to read `.env` files, keys, and credential files. `.env.example` stays readable. The
 `Bash` entries are a speed bump, not a boundary: only the file `Read` rules are reliable.
+
+# Main CI (W1-S0-02)
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`. Its jobs: `backend` (ruff, format check, mypy, pytest), `web` (frozen install, typecheck, eslint, vitest, `next build`), `openapi` (the generated contract matches its generator, then Redocly lint with zero errors and zero warnings), `brand-lint`, `licences`, `gitleaks`, `ci-proof`, and `ci-gate`. `ci-gate` depends on all the others and fails if any of them failed, was skipped or was cancelled. When branch protection is available the required checks are `ci-gate`, `docs` and the seven `security.yml` jobs.
+
+## New CI-only tools and why
+
+None of these is shipped or a project dependency. All are installed only in CI, from releases at least 7 days old.
+
+| Tool | Why | How it is pinned |
+| --- | --- | --- |
+| pyyaml, pip-licenses, prettytable, wcwidth | pyyaml runs the API contract generator; pip-licenses lists Python licences for the licence check (prettytable and wcwidth are its dependencies) | `tools/ci/requirements-ci.txt`, with hashes |
+| Redocly CLI 2.77.0 | lints the API contract (zero errors and warnings) | `tools/ci/redocly/pnpm-lock.yaml` (integrity hash), installed with `--frozen-lockfile` |
+| gitleaks 8.30.1 | secret scan of the full history | release binary, SHA-256 checked against `tools/ci/gitleaks.sha256` |
+
+## Licence allow list
+
+`tools/ci/licences-allow.txt` follows Engineering 44 plus the founder's approvals of 16 November 2026. One rule per line with a reason. Anything not listed fails, and so does an unknown licence. The one named exception is the LGPL-3.0-or-later native library `@img/sharp-libvips-*` (Next.js image handling, unmodified, not redistributed); the lawyer confirms it before the pilot (legal checklist item 22). Production and development packages, JavaScript and Python, use the same list. The CI tools above are not checked: they are not part of the product.
+
+## Run the unit tests and the main CI proof locally
+
+```bash
+python3 -m unittest discover -s tools/ci -p 'test_*.py'
+bash tools/ci-proof/run-ci.sh   # needs the hashed CI venv on PATH, backend/.venv, node_modules, tools/ci/redocly/node_modules and gitleaks
+```
+
+`tools/ci-proof/run-ci.sh` shows each main CI check failing on a deliberately bad sample and passing on a good one. Fake secrets are built at run time and never committed. It deletes nothing: temporary folders are left for the runner to discard.
+
+## Known limits
+
+- Brand lint reads the starter config in `docs/04-specs/config/starter` until W1-S0-06 copies `config/`. It skips folders named `build`, `dist`, `generated` and `coverage` by design.
+- No PostgreSQL service container yet, and no OpenAPI breaking-change diff (W1-S0-04).
+- The config check and token freshness check wait for W1-S0-06.
+- `ci-gate` only covers the jobs of `ci.yml`.
+
