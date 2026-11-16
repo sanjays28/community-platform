@@ -125,6 +125,14 @@ class FixtureTests(unittest.TestCase):
         code, output = run([tree(files)])
         self.assertEqual(code, 0, output)
 
+    def test_w1_s0_05_the_placeholder_for_an_unknown_payer_is_allowed_but_other_unknown_names_are_not(self):
+        files = {"people.json": envelope([person()]), "statement-lines.json": envelope([{"parsed": {"payer_name": "UNKNOWN PAYER"}}])}
+        code, output = run([tree(files)])
+        self.assertEqual(code, 0, output)
+        files["statement-lines.json"] = envelope([{"parsed": {"payer_name": "SOMEONE ELSE"}}])
+        code, _ = run([tree(files)])
+        self.assertEqual(code, 1)
+
     def test_w1_s0_05_a_missing_allow_list_fails_closed(self):
         code, output = run([tree({"people.json": envelope([person()])}, allow=False)])
         self.assertEqual(code, 2)

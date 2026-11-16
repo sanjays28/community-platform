@@ -15,8 +15,8 @@ Two checks:
           .localhost endings) fails;
         - a token-like string (24 or more letters and digits with no space, not a UUID, or a known key prefix) fails;
         - a person's name must be a given name plus a family name from the committed fiction-allowlist.json; every other person
-          name field (tickets, journal, expenses) must be a person of that society's people.json, a vendor, or "System" or
-          "Payment gateway".
+          name field (tickets, journal, expenses) must be a person of that society's people.json, a vendor, or "System", "Payment gateway"
+          or the placeholder "UNKNOWN PAYER".
       Every data file must be an envelope with "society_id" and "items". The allow list, the manifest and unreadable files are
       handled as follows: a missing allow list or an unparsable file fails closed (exit 2).
 
@@ -37,7 +37,7 @@ NAME_KEYS = {
     "created_by_name", "approved_by_name", "verified_by_name", "approver_name", "actor_name", "accepted_by_name",
     "confirmed_by_name", "assignee_name", "posted_by_name", "display_name", "payer_name",
 }
-SYSTEM_NAMES = {"System", "Payment gateway"}
+SYSTEM_NAMES = {"System", "Payment gateway", "UNKNOWN PAYER"}  # "UNKNOWN PAYER" is the placeholder of a bank credit nobody has identified
 
 PHONE_OK = re.compile(r"^\+910\d{9}$")
 REAL_MOBILE = re.compile(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{9}(?!\d)")
