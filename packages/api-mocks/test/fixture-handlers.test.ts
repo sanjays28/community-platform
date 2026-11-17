@@ -119,6 +119,23 @@ describe("W1-S0-05 fixture handlers (opt-in, read only)", () => {
     }
   });
 
+  it("W1-S0-05 review: a foreign society id with a real record id is still 404, for every fixture-backed detail route", async () => {
+    const foreign = "00000000-0000-4000-8000-0000000000ff";
+    const id = (file: string) => ((dataset.files[file] ?? [])[0] as Json)["id"];
+    const routes = [
+      `/invoices/${id("invoices")}`, `/payments/${id("payments")}`, `/units/${id("units")}`, `/units/${id("units")}/memberships`, `/people/${id("people")}`,
+      `/journal-entries/${id("journal-entries")}`, `/tickets/${id("tickets")}`, `/notices/${id("notices")}`, `/polls/${id("polls")}`, `/expenses/${id("expenses")}`,
+      `/billing-runs/${id("billing-runs")}`, `/billing-policies/${id("billing-policies")}`, `/policy-versions/${id("policy-versions")}`,
+    ];
+    for (const route of routes) {
+      const real = await get(withData, `/v1/societies/${S}${route}`);
+      expect(real.status, route).toBe(200);
+      const wrong = await get(withData, `/v1/societies/${foreign}${route}`);
+      expect(wrong.status, route).toBe(404);
+      expect(wrong.body?.["code"], route).toBe("common.not_found");
+    }
+  });
+
   it("W1-S0-05 GET /v1/me comes from the dataset and the society matches", async () => {
     const me = await get(withData, "/v1/me");
     expect(me.status).toBe(200);

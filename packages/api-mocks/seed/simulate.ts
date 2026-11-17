@@ -250,7 +250,7 @@ export function simulate(built: BuiltSociety, seed: number): Simulation {
     for (const job of jobs.get(day) ?? []) {
       let amount = books.unitOutstanding(job.unit.id);
       if (amount <= 0) continue;
-      if (job.overpay) amount = Math.ceil(amount / 100000) * 100000;
+      if (job.overpay) amount = Number((BigInt(amount) + 99999n) / 100000n) * 100000; // round up to a whole Rs 1,000, in integers
       const payer = (job.unit.billing_contact_name ?? "").toUpperCase();
       const bankMethod = rng.chance(60) ? "neft" : "imps";
       const meta: PaymentMeta =

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { FILES } from "../../seed/dataset.ts";
+import { outputProblem } from "../../seed/write.ts";
 
 const SCRIPT = fileURLToPath(new URL("../../scripts/seed-demo.ts", import.meta.url));
 const FIXTURES = fileURLToPath(new URL("../../fixtures", import.meta.url));
@@ -55,6 +56,21 @@ describe("W1-S0-05 make seed-demo (the generator command)", () => {
     for (const f of [...FILES.map((x) => `sunrise-residency/${x}.json`), "sunrise-residency/manifest.json", "fiction-allowlist.json"]) expect(read(again, f)).toBe(read(dir, f));
   });
 
+  it("W1-S0-05 review: the output is the same in another time zone and another language setting", () => {
+    const other = out();
+    const r = spawnSync("node", [SCRIPT, "--out", other], { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, env: { ...process.env, TZ: "America/Los_Angeles", LANG: "tr_TR.UTF-8", LC_ALL: "tr_TR.UTF-8" } });
+    expect(r.status, r.stderr).toBe(0);
+    for (const f of [...FILES.map((x) => `sunrise-residency/${x}.json`), "sunrise-residency/manifest.json", "fiction-allowlist.json"]) expect(read(other, f), f).toBe(read(dir, f));
+  });
+
+  it("W1-S0-05 review: another shape may not be written into the committed fixtures folder by default", () => {
+    expect(outputProblem("sunrise", false)).toBeNull();
+    expect(outputProblem("small", true)).toBeNull();
+    expect(outputProblem("large", true)).toBeNull();
+    expect(outputProblem("small", false)).toContain("--out");
+    expect(outputProblem("large", false)).toContain("--out");
+  });
+
   it("W1-S0-05 the output passes the fiction scan (impossible phones, reserved emails, no long digit runs)", () => {
     const scan = spawnSync("python3", [SCANNER, dir], { encoding: "utf-8" });
     expect(scan.status, scan.stdout + scan.stderr).toBe(0);
@@ -88,6 +104,10 @@ describe("W1-S0-05 the committed fixtures", () => {
     const fresh = out();
     expect(run("--out", fresh).status).toBe(0);
     for (const f of [...FILES.map((x) => `sunrise-residency/${x}.json`), "sunrise-residency/manifest.json", "fiction-allowlist.json"]) expect(read(FIXTURES, f), f).toBe(read(fresh, f));
+  });
+
+  it("W1-S0-05 review: hold exactly the generator's files, so a file the generator no longer writes cannot linger", () => {
+    expect(readdirSync(join(FIXTURES, "sunrise-residency")).sort()).toEqual([...FILES.map((f) => `${f}.json`), "manifest.json"].sort());
   });
 
   it("W1-S0-05 hold only Sunrise Residency, and stay under the 10 MB size cap", () => {

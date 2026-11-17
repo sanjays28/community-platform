@@ -5,7 +5,7 @@ import { Rng } from "./rng.ts";
 import { dayOf, iso, stamp } from "./calendar.ts";
 import { fakeEmail, fakePhone } from "./fiction.ts";
 import { uuid } from "./ids.ts";
-import { FAMILY_NAMES, GIVEN_NAMES, GROUPS, type Language } from "./names.ts";
+import { DENIED_NAMES, FAMILY_NAMES, GIVEN_NAMES, GROUPS, type Language } from "./names.ts";
 
 type Schemas = components["schemas"];
 export type Society = Schemas["Society"];
@@ -141,7 +141,7 @@ export function buildSociety(shape: Shape, seed: number): BuiltSociety {
       const given = rng.pick(GIVEN_NAMES[language]);
       const family = rng.pick(FAMILY_NAMES);
       const full = `${given} ${family}`;
-      if (usedNames.has(full)) continue;
+      if (usedNames.has(full) || DENIED_NAMES.has(full)) continue;
       usedNames.add(full);
       const n = personCounter++;
       const person: Person = {

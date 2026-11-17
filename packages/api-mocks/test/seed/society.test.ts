@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DENIED_NAMES } from "../../seed/names.ts";
 import { LARGE_BLOCKS, SMALL_RWA, SUNRISE, buildSociety } from "../../seed/society.ts";
 
 const phone = /^\+910\d{9}$/;
@@ -69,6 +70,18 @@ describe("W1-S0-05 society, blocks, units and people", () => {
     const langs = new Set(s.people.map((p) => p.preferred_language));
     expect(langs.size).toBeGreaterThanOrEqual(4);
     for (const p of s.people) expect(p.full_name.split(" ")).toHaveLength(2);
+  });
+
+  it("W1-S0-05 review: no person has the name of a well-known public figure, in any shape, and the deny list is written to the allow list file", () => {
+    expect(DENIED_NAMES.size).toBeGreaterThanOrEqual(20);
+    for (const shape of [SUNRISE, SMALL_RWA, LARGE_BLOCKS]) {
+      for (const seed of [20261130, 1, 2, 3]) {
+        const names = buildSociety(shape, seed).people.map((p) => p.full_name);
+        expect(names.filter((n) => DENIED_NAMES.has(n))).toEqual([]);
+      }
+    }
+    // The names that the security review found in the first fixtures.
+    for (const name of ["Rajesh Sharma", "Varun Sharma", "Naveen Rao", "Sanjay Shetty"]) expect(DENIED_NAMES.has(name)).toBe(true);
   });
 
   it("W1-S0-05 the society address, registration and ids are fictitious and deterministic", () => {

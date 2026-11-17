@@ -11,8 +11,8 @@
   "scripts": {
     "generate": "node scripts/generate.ts",
     "seed-demo": "node scripts/seed-demo.ts",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@platform/api-client": "workspace:*",

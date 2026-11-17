@@ -249,6 +249,11 @@ describe("W1-S0-05 determinism", () => {
     for (const name of FILES) expect(JSON.stringify(again.files[name])).toBe(JSON.stringify(data.files[name]));
     expect(JSON.stringify(generateDataset(SUNRISE, SEED + 1).files["people"])).not.toBe(JSON.stringify(data.files["people"]));
   });
+
+  it("W1-S0-05 review: the seed also changes the money and the dates, not only the names", () => {
+    const other = generateDataset(SUNRISE, SEED + 1);
+    for (const name of ["invoices", "payments", "journal-entries", "tickets"]) expect(JSON.stringify(other.files[name]), name).not.toBe(JSON.stringify(data.files[name]));
+  });
 });
 
 describe("W1-S0-05 the other two shapes of the spec can be built in memory and reconcile", () => {

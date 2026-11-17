@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { generateDataset } from "../seed/dataset.ts";
 import { LARGE_BLOCKS, SMALL_RWA, SUNRISE, type Shape } from "../seed/society.ts";
 import { validateDataset } from "../seed/validate.ts";
-import { writeDataset } from "../seed/write.ts";
+import { outputProblem, writeDataset } from "../seed/write.ts";
 
 /** The fixed seed of the committed fixtures (the as-of date written as a number). Changing it changes every file. */
 const SEED = 20261130;
@@ -30,6 +30,12 @@ const shapeName = option("--shape", "sunrise");
 const shape = SHAPES[shapeName];
 if (!shape) {
   console.error(`seed-demo: unknown shape ${shapeName} (use sunrise, small or large)`);
+  process.exit(2);
+}
+
+const problem = outputProblem(shapeName, process.argv.includes("--out"));
+if (problem) {
+  console.error(`seed-demo: ${problem}`);
   process.exit(2);
 }
 

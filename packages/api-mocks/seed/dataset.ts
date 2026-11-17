@@ -33,10 +33,13 @@ export interface Dataset {
   minBankBalance: number;
 }
 
+/** Keeps the community random stream (tickets) independent of the stream that makes the society and the books. Changing it changes the tickets. */
+const COMMUNITY_STREAM_SALT = 0x51ed270b;
+
 export function generateDataset(shape: Shape, seed: number): Dataset {
   const built = buildSociety(shape, seed);
   const sim = simulate(built, seed);
-  const rng = new Rng((seed ^ 0x51ed270b) >>> 0);
+  const rng = new Rng((seed ^ COMMUNITY_STREAM_SALT) >>> 0);
   const categories = buildCategories(shape.slug);
   const community = { categories, tickets: buildTickets(built, categories, rng), notices: buildNotices(built, shape.slug), polls: buildPolls(built, shape.slug) };
   const files = exportFiles(built, sim, community);

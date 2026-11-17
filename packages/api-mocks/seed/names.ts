@@ -1,7 +1,9 @@
-// Committed name lists for the demo societies. Common given names from several Indian languages and common family names,
-// with no public figures. A full name is "<given> <family>" and may coincide with a real person; that is harmless because every
+// Committed name lists for the demo societies: common given names from several Indian languages and common family names.
+// A full name is "<given> <family>". Many pairs coincide with a real person, which is harmless for private people because every
 // other identifying value (phone, email, address, bank and tax ids) is impossible to be real (see fiction.ts and
-// tools/ci/check_fixtures_fiction.py). The generator writes these lists to fiction-allowlist.json, which the CI scan checks.
+// tools/ci/check_fixtures_fiction.py). Pairs that are the names of well-known public figures are refused (DENIED_NAMES), because
+// a famous name in a demo can mislead. The deny list is best effort and cannot be complete; it is written to fiction-allowlist.json
+// with the lists, and the CI scan fails if a person has a denied name.
 export type Language = "kn" | "ta" | "te" | "hi" | "en";
 
 export const GIVEN_NAMES: Record<Language, readonly string[]> = {
@@ -28,3 +30,10 @@ export const GROUPS: ReadonlyArray<{ language: Language; weight: number }> = [
 ];
 
 export const ALL_GIVEN_NAMES: readonly string[] = Object.values(GIVEN_NAMES).flat();
+
+/** Full names of well-known public figures that the lists can form. The generator never gives them to a person. */
+export const DENIED_NAMES: ReadonlySet<string> = new Set([
+  "Rohit Sharma", "Rohit Shetty", "Sunil Shetty", "Kiran Rao", "Harish Rao", "Rahul Bose", "Mahesh Bhat", "Deepa Mehta",
+  "Sanjay Gupta", "Sanjay Shetty", "Kunal Shah", "Nikhil Kamath", "Varun Sharma", "Rajesh Sharma", "Naveen Rao", "Anil Sharma",
+  "Ashok Mehta", "Rahul Sharma", "Tara Sharma", "Neha Sharma", "Gaurav Gupta", "Tanvi Shah",
+]);
