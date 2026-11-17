@@ -30,14 +30,14 @@ except ImportError:  # fail closed: without a parser nothing can be compared
     sys.exit(2)
 
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
-SECRET_KEY = re.compile(r"(PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY)", re.IGNORECASE)
+SECRET_KEY = re.compile(r"(PASS|PWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|CREDENTIAL)", re.IGNORECASE)
 REQUIRED_REF = re.compile(r"^\$\{[A-Za-z_][A-Za-z0-9_]*:\?[^}]*\}$")
 HOST_NAMESPACES = ("network_mode", "pid", "ipc", "uts", "userns_mode")
 ENV_FILE_ARG = re.compile(r"(^|[\s/])\.env(\.(?!example\b)[A-Za-z0-9_.-]*)?(\s|$)")
 LOOPBACK = ("127.0.0.1", "::1", "[::1]")
 NESTED_ENV_PLAIN = re.compile(r"^\*\*/\.env(\*)?$")
 NESTED_ENV_VARIANTS = re.compile(r"^\*\*/\.env(\.\*|\*)$")
-URL_CREDENTIALS = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/\s:@\"']+:[^/\s@\"']+@")
+URL_CREDENTIALS = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/\s@\"']+@")  # any user info, with or without a password (a bare token counts)
 
 
 def check_image(reference, where, problems):

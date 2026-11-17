@@ -170,6 +170,15 @@ class ComposeTests(unittest.TestCase):
         build = GOOD_COMPOSE.replace("    image: axllent/mailpit:v1.33.1@" + DIGEST_B + "\n", "    build:\n      context: .\n      args:\n        API_TOKEN: abc" + "123\n")
         self.bad(build, "must come from the environment")
 
+    def test_w1_s0_03_review2_more_secret_key_names_and_token_only_urls_fail(self):
+        for key in ("DB_PASS", "DB_PWD", "API_CREDENTIAL", "SERVICE_PASSPHRASE"):
+            compose = GOOD_COMPOSE.replace("      POSTGRES_DB: platform\n", f"      POSTGRES_DB: platform\n      {key}: abc" + "123\n")
+            code, output = run(tree(compose=compose))
+            self.assertEqual(code, 1, key)
+            self.assertIn("must come from the environment", output, key)
+        for url in ("https://ghp_abcdef" + "@github.example/a/b", "postgres://app" + "@db/platform"):
+            self.bad(GOOD_COMPOSE.replace("  mail:\n", "  mail:\n    command: [\"run\", \"" + url + "\"]\n", 1), "credentials in a URL")
+
     def test_w1_s0_03_review_compose_and_dockerfile_names_in_any_folder_are_found(self):
         for compose_name in ("compose.yaml", "docker-compose.prod.yml", "sub/compose.yml"):
             root = tree_files({f"infra/docker/{compose_name}": GOOD_COMPOSE.replace(DIGEST, "sha256:" + "c" * 63), ".dockerignore": GOOD_DOCKERIGNORE})
@@ -225,6 +234,10 @@ class DockerfileTests(unittest.TestCase):
         self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "ARG API_TOKEN=abc" + "123\nWORKDIR /app"), "secret")
         self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "ONBUILD RUN echo hi\nWORKDIR /app"), "ONBUILD")
         self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "RUN git clone https://user:pw" + "@example.invalid/r.git\nWORKDIR /app"), "credentials in a URL")
+
+    def test_w1_s0_03_review2_dockerfile_pass_and_token_only_url_fail(self):
+        self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "ENV DB_PASS hunter" + "2\nWORKDIR /app"), "secret")
+        self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "RUN git clone https://ghp_abcdef" + "@github.example/a/b\nWORKDIR /app"), "credentials in a URL")
 
     def test_w1_s0_03_review_a_variable_base_image_is_refused(self):
         self.bad(GOOD_DOCKERFILE.replace("FROM python:3.13.18-slim-trixie@" + DIGEST_B + " AS build", "FROM ${BASE} AS build"), "is a variable")
