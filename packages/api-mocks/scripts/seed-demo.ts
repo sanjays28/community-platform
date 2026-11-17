@@ -27,7 +27,7 @@ function option(name: string, fallback: string): string {
 
 const out = option("--out", fileURLToPath(new URL("../fixtures", import.meta.url)));
 const shapeName = option("--shape", "sunrise");
-const shape = SHAPES[shapeName];
+const shape = Object.hasOwn(SHAPES, shapeName) ? SHAPES[shapeName] : undefined; // own keys only: "constructor" and "__proto__" are not shapes
 if (!shape) {
   console.error(`seed-demo: unknown shape ${shapeName} (use sunrise, small or large)`);
   process.exit(2);

@@ -91,6 +91,16 @@ describe("W1-S0-05 make seed-demo (the generator command)", () => {
     expect(readdirSync(d)).toEqual([]);
   });
 
+  it("W1-S0-05 review: inherited object keys are not shapes, they are refused like any unknown name and nothing is written", () => {
+    for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      const d = out();
+      const r = run("--out", d, "--shape", name);
+      expect(r.status, name).toBe(2);
+      expect(r.stderr, name).toContain("unknown shape");
+      expect(readdirSync(d), name).toEqual([]);
+    }
+  });
+
   it("W1-S0-05 the other shapes of the spec can be written to a folder of their own", () => {
     const d = out();
     const r = run("--out", d, "--shape", "small");
