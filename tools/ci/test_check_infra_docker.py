@@ -45,7 +45,7 @@ USER 10001
 CMD ["python", "-m", "http.server"]
 """
 
-GOOD_DOCKERIGNORE = ".git\n.env\n.env.*\n!.env.example\nnode_modules\n"
+GOOD_DOCKERIGNORE = ".git\n**/.env\n**/.env.*\n!**/.env.example\nnode_modules\n"
 
 
 def tree(compose=GOOD_COMPOSE, dockerfile=GOOD_DOCKERFILE, dockerignore=GOOD_DOCKERIGNORE):
@@ -55,6 +55,17 @@ def tree(compose=GOOD_COMPOSE, dockerfile=GOOD_DOCKERFILE, dockerignore=GOOD_DOC
         if text is not None:
             with open(os.path.join(root, rel), "w", encoding="utf-8") as fh:
                 fh.write(text)
+    return root
+
+
+def tree_files(files):
+    """A tree with exactly these files (relative path -> text), for file name and layout cases."""
+    root = tempfile.mkdtemp(prefix="w1-s0-03-infra-files-")
+    for rel, text in files.items():
+        path = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
     return root
 
 
@@ -115,6 +126,62 @@ class ComposeTests(unittest.TestCase):
         compose = GOOD_COMPOSE.replace("      - pgdata:/var/lib/postgresql/data", "      - /:/host")
         self.bad(compose, "bind mount")
 
+    def test_w1_s0_03_review_each_host_namespace_and_unconfined_option_fails(self):
+        for extra, word in (("    ipc: host\n", "ipc"), ("    uts: host\n", "uts"), ("    userns_mode: host\n", "userns_mode"), ("    security_opt:\n      - seccomp=unconfined\n", "unconfined")):
+            compose = GOOD_COMPOSE.replace("  mail:\n", "  mail:\n" + extra, 1)
+            code, output = run(tree(compose=compose))
+            self.assertEqual(code, 1, extra)
+            self.assertIn(word, output, extra)
+
+    def test_w1_s0_03_review_a_literal_password_in_list_form_environment_fails(self):
+        compose = GOOD_COMPOSE.replace("    environment:\n      POSTGRES_DB: platform\n      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}\n", "    environment:\n      - POSTGRES_DB=platform\n      - POSTGRES_PASSWORD=hunter" + "2\n")
+        code, output = run(tree(compose=compose))
+        self.assertEqual(code, 1, output)
+        self.assertIn("must come from the environment", output)
+
+    def test_w1_s0_03_review_long_form_ports_must_use_a_loopback_host_ip(self):
+        bad = GOOD_COMPOSE.replace('      - "127.0.0.1:8025:8025"\n', "      - target: 8025\n        published: 8025\n")
+        code, output = run(tree(compose=bad))
+        self.assertEqual(code, 1, output)
+        good = GOOD_COMPOSE.replace('      - "127.0.0.1:8025:8025"\n', "      - target: 8025\n        published: 8025\n        host_ip: 127.0.0.1\n")
+        code, output = run(tree(compose=good))
+        self.assertEqual(code, 0, output)
+
+    def test_w1_s0_03_review_a_short_or_malformed_digest_fails_and_a_variable_image_is_refused(self):
+        self.bad(GOOD_COMPOSE.replace(DIGEST, "sha256:abc"), "not pinned by digest")
+        self.bad(GOOD_COMPOSE.replace("postgres:16.15-trixie@" + DIGEST, "${DB_IMAGE}"), "is a variable")
+
+    def test_w1_s0_03_review_a_service_needs_an_image_or_a_build(self):
+        self.bad(GOOD_COMPOSE.replace("  mail:\n    image: axllent/mailpit:v1.33.1@" + DIGEST_B + "\n", "  mail:\n    restart: no\n"), "neither an image nor a build")
+
+    def test_w1_s0_03_review_a_relative_read_only_mount_is_allowed_and_read_write_is_not(self):
+        ok = GOOD_COMPOSE.replace("      - pgdata:/var/lib/postgresql/data", "      - pgdata:/var/lib/postgresql/data\n      - ./init:/docker-entrypoint-initdb.d:ro")
+        code, output = run(tree(compose=ok))
+        self.assertEqual(code, 0, output)
+        bad = GOOD_COMPOSE.replace("      - pgdata:/var/lib/postgresql/data", "      - pgdata:/var/lib/postgresql/data\n      - ./init:/docker-entrypoint-initdb.d")
+        self.bad(bad, "bind mount")
+
+    def test_w1_s0_03_review_include_and_extends_are_refused_because_they_hide_files_from_the_check(self):
+        self.bad("include:\n  - other.yml\n" + GOOD_COMPOSE, "include")
+        self.bad(GOOD_COMPOSE.replace("  mail:\n", "  mail:\n    extends:\n      file: other.yml\n      service: mail\n", 1), "extends")
+
+    def test_w1_s0_03_review_credentials_in_a_url_and_secret_build_args_fail(self):
+        self.bad(GOOD_COMPOSE.replace("  mail:\n", "  mail:\n    command: [\"run\", \"postgres://app:hunter" + "2@db/platform\"]\n", 1), "credentials in a URL")
+        build = GOOD_COMPOSE.replace("    image: axllent/mailpit:v1.33.1@" + DIGEST_B + "\n", "    build:\n      context: .\n      args:\n        API_TOKEN: abc" + "123\n")
+        self.bad(build, "must come from the environment")
+
+    def test_w1_s0_03_review_compose_and_dockerfile_names_in_any_folder_are_found(self):
+        for compose_name in ("compose.yaml", "docker-compose.prod.yml", "sub/compose.yml"):
+            root = tree_files({f"infra/docker/{compose_name}": GOOD_COMPOSE.replace(DIGEST, "sha256:" + "c" * 63), ".dockerignore": GOOD_DOCKERIGNORE})
+            code, output = run(root)
+            self.assertEqual(code, 1, compose_name)
+            self.assertIn("not pinned by digest", output, compose_name)
+        for docker_name in ("x.Dockerfile", "Dockerfile.api", "api/Dockerfile", "Dockerfile"):
+            root = tree_files({f"infra/docker/{docker_name}": GOOD_DOCKERFILE.replace("USER 10001\n", ""), ".dockerignore": GOOD_DOCKERIGNORE})
+            code, output = run(root)
+            self.assertEqual(code, 1, docker_name)
+            self.assertIn("non-root", output, docker_name)
+
 
 class DockerfileTests(unittest.TestCase):
     def bad(self, dockerfile, expect):
@@ -140,9 +207,27 @@ class DockerfileTests(unittest.TestCase):
     def test_w1_s0_03_a_secret_like_env_value_fails(self):
         self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "ENV APP_DB_PASSWORD=hunter" + "2\nWORKDIR /app"), "secret")
 
-    def test_w1_s0_03_a_stage_reference_is_not_an_image(self):
-        code, output = run(tree())
+    def test_w1_s0_03_a_stage_name_or_number_is_not_mistaken_for_an_image(self):
+        dockerfile = GOOD_DOCKERFILE.replace("COPY --from=build /app /app", "COPY --from=build /app /app\nCOPY --from=0 /uv /uv2").replace(
+            "FROM python:3.13.18-slim-trixie@" + DIGEST_B + " AS runtime", "FROM build AS runtime"
+        )
+        code, output = run(tree(dockerfile=dockerfile))
         self.assertEqual(code, 0, output)
+        self.assertNotIn("not pinned", output)
+
+    def test_w1_s0_03_review_a_user_set_only_in_an_earlier_stage_does_not_count(self):
+        dockerfile = GOOD_DOCKERFILE.replace("WORKDIR /app\n", "WORKDIR /app\nUSER 10001\n", 1).replace("USER 10001\nCMD", "CMD")
+        self.assertEqual(dockerfile.count("USER 10001"), 1)
+        self.bad(dockerfile, "non-root")
+
+    def test_w1_s0_03_review_the_legacy_env_form_args_onbuild_and_url_credentials_are_checked(self):
+        self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "ENV DB_PASSWORD hunter" + "2\nWORKDIR /app"), "secret")
+        self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "ARG API_TOKEN=abc" + "123\nWORKDIR /app"), "secret")
+        self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "ONBUILD RUN echo hi\nWORKDIR /app"), "ONBUILD")
+        self.bad(GOOD_DOCKERFILE.replace("WORKDIR /app", "RUN git clone https://user:pw" + "@example.invalid/r.git\nWORKDIR /app"), "credentials in a URL")
+
+    def test_w1_s0_03_review_a_variable_base_image_is_refused(self):
+        self.bad(GOOD_DOCKERFILE.replace("FROM python:3.13.18-slim-trixie@" + DIGEST_B + " AS build", "FROM ${BASE} AS build"), "is a variable")
 
 
 class DockerignoreTests(unittest.TestCase):
@@ -155,6 +240,15 @@ class DockerignoreTests(unittest.TestCase):
         code, output = run(tree(dockerignore=".git\nnode_modules\n"))
         self.assertEqual(code, 1, output)
         self.assertIn(".env", output)
+
+    def test_w1_s0_03_review_root_only_env_patterns_are_not_enough_because_nested_files_would_be_copied(self):
+        code, output = run(tree(dockerignore=".git\n.env\n.env.*\n!.env.example\n"))
+        self.assertEqual(code, 1, output)
+        self.assertIn("nested", output)
+
+    def test_w1_s0_03_review_the_nested_patterns_pass(self):
+        code, output = run(tree(dockerignore="**/.env\n**/.env.*\n!**/.env.example\n"))
+        self.assertEqual(code, 0, output)
 
 
 class FailClosedTests(unittest.TestCase):

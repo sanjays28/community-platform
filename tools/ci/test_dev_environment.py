@@ -44,6 +44,15 @@ class ComposeFileTests(unittest.TestCase):
         self.assertTrue(any(v.startswith("pgdata:") for v in data["services"]["db"]["volumes"]))
         self.assertIn("pgdata", data["volumes"])
 
+    def test_w1_s0_03_the_database_health_check_uses_tcp_so_it_waits_for_the_real_server_not_the_init_one(self):
+        command = " ".join(compose()["services"]["db"]["healthcheck"]["test"])
+        self.assertIn("pg_isready -h 127.0.0.1", command)
+
+    def test_w1_s0_03_the_comment_about_dependabot_says_never_younger_than_seven_days(self):
+        text = read("infra", "docker", "docker-compose.yml")
+        self.assertIn("never younger than 7 days", text)
+        self.assertNotIn("never older", text)
+
     def test_w1_s0_03_variables_use_the_app_prefix(self):
         text = read("infra", "docker", "docker-compose.yml")
         for name in re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)", text):
@@ -71,15 +80,27 @@ class EnvExampleTests(unittest.TestCase):
         git = read(".gitignore")
         self.assertIn(".env", git)
         self.assertIn("!.env.example", git)
-        docker = read(".dockerignore")
-        self.assertIn(".env", docker)
+        lines = [line.strip() for line in read(".dockerignore").splitlines()]
+        for needed in (".env", ".env.*", "!.env.example", "**/.env", "**/.env.*", "!**/.env.example"):
+            self.assertIn(needed, lines, needed)
+
+
+class YamlFilesTests(unittest.TestCase):
+    def test_w1_s0_03_the_workflows_dependabot_and_compose_files_are_valid_yaml_with_their_jobs(self):
+        for rel in ((".github", "workflows", "ci.yml"), (".github", "workflows", "dev-smoke.yml"), (".github", "workflows", "docs.yml"), (".github", "workflows", "security.yml"),
+                    (".github", "dependabot.yml"), ("infra", "docker", "docker-compose.yml")):
+            data = yaml.safe_load(read(*rel))
+            self.assertIsInstance(data, dict, rel)
+        ci = yaml.safe_load(read(".github", "workflows", "ci.yml"))
+        self.assertIn("api-image", ci["jobs"])
+        self.assertEqual(set(ci["jobs"]["ci-gate"]["needs"]), set(ci["jobs"]) - {"ci-gate"})
 
 
 class MakefileTests(unittest.TestCase):
     def target(self, name):
-        makefile = read("Makefile")
-        self.assertRegex(makefile, rf"(?m)^{name}:")
-        return makefile.split(f"\n{name}:\n", 1)[1].split("\n\n", 1)[0]
+        match = re.search(rf"(?m)^{re.escape(name)}:[^\n]*\n((?:\t[^\n]*(?:\n|$))+)", read("Makefile"))
+        self.assertIsNotNone(match, name)
+        return match.group(1)
 
     def test_w1_s0_03_services_targets_exist_and_are_phony(self):
         first = [line for line in read("Makefile").splitlines() if line.startswith(".PHONY")][0]

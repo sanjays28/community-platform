@@ -5,7 +5,7 @@
 # role the application uses may bypass row-level security. The ADR-0008 roles (migrator, app_user and the others) arrive with the
 # first migration ticket, which must also prove the schema applies as migrator. Until then no application code talks to this database.
 #
-# Images are pinned by tag and digest (checked by tools/ci/check_infra_docker.py). Dependabot proposes updates, never older than 7 days.
+# Images are pinned by tag and digest (checked by tools/ci/check_infra_docker.py). Dependabot proposes updates, never younger than 7 days.
 name: platform
 
 services:
@@ -21,7 +21,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U local_superuser_never_for_the_app -d platform"]
+      # -h 127.0.0.1 asks the real server over TCP; without it the check could pass against the temporary server that only listens on a socket while the image sets itself up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U local_superuser_never_for_the_app -d platform"]
       interval: 5s
       timeout: 3s
       retries: 12
