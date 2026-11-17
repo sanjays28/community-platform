@@ -36,7 +36,7 @@ Plus the security baseline of ticket W1-S0-09: Semgrep project rules, dependency
 Dev environment deployed from `main` (web on Vercel, API container on AWS ECS with RDS PostgreSQL, or a single small instance for dev only). Staging later in wave 1 (sprint 13).
 
 **Decision D-10, option A (free tiers until launch):** until sprint 13, "dev environment" means the local Docker setup plus the web app on Vercel Hobby, and demos run from the laptop. Do not open the AWS account yet: the AWS free plan closes after 6 months. Open it around sprint 13 for staging, add budget alerts the same day, and upgrade to the paid plan before the 6 months end. See `docs/02-business/pre-launch-spend-plan.md`.
-**Done when:** merging to `main` updates dev automatically and `https://api.dev.../v1/health` responds.
+**Done when:** merging to `main` updates the dev web app on Vercel Hobby automatically; the local services start with `make services-up`; CI builds the API image and checks `/v1/health` on it. The hosted `https://api.dev.../v1/health` comes with W1-S13-07 (staging on AWS, sprint 13).
 
 ## Step 7: generate the API client and mocks
 
