@@ -12,6 +12,24 @@ describe("W1-S0-03 the dev site is kept out of search engines", () => {
     for (const value of [undefined, "", "dev", "staging", "preview", "PROD", "production", " prod"]) expect(isIndexable(value), String(value)).toBe(false);
   });
 
+  it("W1-S0-03 a preview or development build on Vercel is never indexable, even when APP_ENV is prod", () => {
+    expect(isIndexable("prod", "production")).toBe(true);
+    expect(isIndexable("prod", undefined)).toBe(true); // not on Vercel, for example `next start` on a server of our own
+    for (const vercelEnv of ["preview", "development", "", "Production", "staging"]) expect(isIndexable("prod", vercelEnv), vercelEnv).toBe(false);
+    expect(isIndexable("dev", "production")).toBe(false);
+    expect(indexingHeaders("prod", "preview")).toHaveLength(1);
+  });
+
+  it("W1-S0-03 robots.txt and the Next config also follow VERCEL_ENV", async () => {
+    vi.stubEnv("APP_ENV", "prod");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(robots().rules).toEqual({ userAgent: "*", disallow: "/" });
+    expect(await nextConfig.headers?.()).toEqual(indexingHeaders("prod", "preview"));
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(robots().rules).toEqual({ userAgent: "*", allow: "/" });
+    expect(await nextConfig.headers?.()).toEqual([]);
+  });
+
   it("W1-S0-03 outside production every path gets a noindex header", () => {
     for (const env of [undefined, "dev", "staging"]) {
       const rules = indexingHeaders(env);
@@ -34,6 +52,13 @@ describe("W1-S0-03 the dev site is kept out of search engines", () => {
     expect(robots().rules).toEqual({ userAgent: "*", allow: "/" });
     vi.stubEnv("APP_ENV", "");
     expect(robots().rules).toEqual({ userAgent: "*", disallow: "/" });
+  });
+
+  it("W1-S0-03 robots.txt disallows everything for every value that is not exactly prod", () => {
+    for (const value of ["dev", "staging", "PROD", "production", " prod", "preview"]) {
+      vi.stubEnv("APP_ENV", value);
+      expect(robots().rules, value).toEqual({ userAgent: "*", disallow: "/" });
+    }
   });
 
   it("W1-S0-03 robots.txt never lists a sitemap or any address", () => {
