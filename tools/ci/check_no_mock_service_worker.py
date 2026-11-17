@@ -28,7 +28,7 @@ TEST_FOLDERS = {"__tests__", "test-support", "tests", "test"}
 MOCK_PACKAGES = ("@platform/api-mocks", "msw")
 NON_DEV_FIELDS = ("dependencies", "optionalDependencies", "peerDependencies")
 IMPORT = re.compile(r"""(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*)["'](@platform/api-mocks|msw)(?:/[^"']*)?["']""")
-PATH_TO_MOCKS = re.compile(r"""["'][^"']*(?:packages/)?api-mocks/(?:fixtures|seed|src|scripts|generated)\b[^"']*["']""")
+PATH_TO_MOCKS = re.compile(r"""["'`][^"'`]*(?:packages/)?api-mocks/(?:fixtures|seed|src|scripts|generated)\b[^"'`]*["'`]""")
 WORKER_CALL = re.compile(r"\bsetupWorker\s*\(|\bserviceWorker\s*\.\s*register\s*\(")
 
 

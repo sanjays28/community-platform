@@ -46,7 +46,7 @@ REAL_MOBILE = re.compile(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{9}(?!\d)")
 EMAIL = re.compile(r"[^\s@,;<>]+@[^\s@,;<>]+")
 EMAIL_OK = re.compile(r"^[A-Za-z0-9._+-]+@example\.invalid$")
 UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
-DIGIT_RUN = re.compile(r"[0-9][0-9 .-]*[0-9]")
+DIGIT_RUN = re.compile(r"[0-9](?:[0-9 -]|(?<=[0-9]{3})\.(?=[0-9]{3}))*[0-9]")  # a dot joins only groups of three or more digits, so 4350.00 1450.00 is money, 98765.43210 is a number
 UTR_OK = re.compile(r"^000000\d{6}$")
 IFSC = re.compile(r"\b[A-Za-z]{4}0[A-Za-z0-9]{6}\b")
 PAN = re.compile(r"\b[A-Za-z]{5}\d{4}[A-Za-z]\b")
@@ -57,9 +57,10 @@ RESERVED_HOST = re.compile(r"(^|\.)(example\.(com|net|org)|[a-z0-9-]+\.invalid|[
 TOKEN = re.compile(r"^[A-Za-z0-9+/_=-]{24,}$")
 KEY_PREFIX = re.compile(r"\b(?:ghp_|gho_|github_pat_|sk-[A-Za-z0-9]|AKIA[0-9A-Z]{8}|xox[baprs]-)")
 FORBIDDEN_CALLS = re.compile(
-    r"\bMath\s*(?:\.\s*random\b|\[)|\bDate\b|\bIntl\b|\.\s*toLocale\w*|\bperformance\s*\.|\brandom(?:Bytes|UUID|Int)\b|\bgetRandomValues\b"
+    r"\bMath\s*\.\s*random\b|\bMath\b(?!\s*\.\s*[A-Za-z]+\s*\()|\burandom\b|\bDate\b|\bIntl\b|\.\s*toLocale\w*|\bperformance\s*\.|\brandom(?:Bytes|UUID|Int)\b|\bgetRandomValues\b"
     r"|\bhrtime\b|\bprocess\s*(?:\.\s*env\b|\[)|\bglobalThis\b|\brequire\s*\("
 )
+SCRIPT_SUFFIXES = (".ts", ".mts", ".cts", ".js", ".mjs", ".cjs")
 CRYPTO_IMPORT = re.compile(r"""["'](?:node:)?crypto["']""")
 CRYPTO_ALLOWED_IN = {"write.ts"}  # the manifest hash (createHash) is the only use
 
@@ -191,8 +192,28 @@ def check_fixtures(root):
 
 
 def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.DOTALL)
-    return re.sub(r"//[^\n]*", "", text)
+    """Remove // and /* */ comments but keep strings (and their line breaks), so a comment marker inside a string hides nothing."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch in "\"'`":
+            j = i + 1
+            while j < n and text[j] != ch:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i : j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            while i < n and text[i] != "\n":
+                i += 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("\n" * text.count("\n", i, j))
+            i = j
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
 
 
 def check_source(root):
@@ -202,7 +223,7 @@ def check_source(root):
     problems = []
     for folder, _, files in os.walk(root):
         for name in sorted(files):
-            if not name.endswith(".ts"):
+            if not name.endswith(SCRIPT_SUFFIXES):
                 continue
             path = os.path.join(folder, name)
             try:

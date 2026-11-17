@@ -129,6 +129,10 @@ class GuardTests(unittest.TestCase):
             self.assertEqual(code, 1, spec)
             self.assertIn("web/app/page.tsx", output)
 
+    def test_w1_s0_05_review2_a_template_literal_path_is_caught_too(self):
+        code, output = run(tree({"web/app/page.tsx": "const d = await import(`../../packages/api-mocks/fixtures/${name}.json`);\n"}))
+        self.assertEqual(code, 1, output)
+
     def test_w1_s0_05_review_a_test_file_may_load_the_fixtures_by_a_path(self):
         code, output = run(tree({"web/app/page.test.tsx": 'import data from "../../packages/api-mocks/fixtures/sunrise-residency/invoices.json";\n'}))
         self.assertEqual(code, 0, output)

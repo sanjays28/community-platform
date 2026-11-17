@@ -164,6 +164,10 @@ class FixtureTests(unittest.TestCase):
             code, output = self.check([person(note=f"call {value}")])
             self.assertEqual(code, 1, value)
 
+    def test_w1_s0_05_review2_money_text_with_decimals_is_not_a_digit_run(self):
+        code, output = self.check([person(note="4350.00 1450.00 2000.00 3000.00")])
+        self.assertEqual(code, 0, output)
+
     def test_w1_s0_05_review_more_domain_endings_are_caught(self):
         for value in ("shop" + ".ai", "mail" + ".me", "pay" + ".xyz", "t" + ".me/abc", "bit" + ".ly/abc"):
             code, output = self.check([person(note=f"see {value}")])
@@ -229,6 +233,18 @@ class SourceTests(unittest.TestCase):
         for form in forms:
             code, output = self.source(f"export const x = {form};\n")
             self.assertEqual(code, 1, form)
+
+    def test_w1_s0_05_review2_a_comment_marker_inside_a_string_does_not_hide_a_call(self):
+        for text in ('const u = "https://x"; const r = Math' + '.random();\n', 'const a = "/*"; const r = Math' + '.random(); const b = "*/";\n', "const a = `//`; const r = Date" + ".now();\n"):
+            code, output = self.source(text)
+            self.assertEqual(code, 1, text)
+
+    def test_w1_s0_05_review2_destructuring_math_and_other_script_suffixes_are_covered(self):
+        code, output = self.source("const { random } = Math" + ";\n")
+        self.assertEqual(code, 1, output)
+        for name in ("a.mts", "a.js", "a.mjs", "a.cts"):
+            code, output = self.source("export const x = Date" + ".now();\n", name=name)
+            self.assertEqual(code, 1, name)
 
     def test_w1_s0_05_review_the_hash_function_import_is_allowed_only_in_write_ts(self):
         code, output = self.source('import { createHash } from "node:crypto";\n', name="write.ts")

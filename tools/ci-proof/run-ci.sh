@@ -185,7 +185,7 @@ fiction_case pan '{"pan":"'"ABCDE"'1234F"}'
 fiction_case url '{"note":"see '"https"'://'"real"'-bank.com/pay"}'
 fiction_case token '{"note":"'"$(printf 'z%.0s' $(seq 1 40))"'"}'
 fiction_case name '{"billing_party_name":"'"Not A Person"'"}'
-expect_fail_with "fiction scan: a real-form mobile number" "real-form mobile phone" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-phone"
+expect_fail_with "fiction scan: a real-form mobile number" "phone is not the impossible form" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-phone"
 expect_fail_with "fiction scan: an email outside example.invalid" "email outside the reserved domain" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-email"
 expect_fail_with "fiction scan: a long digit run" "a run of [0-9]+ digits" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-digits"
 expect_fail_with "fiction scan: a real-form IFSC" "ifsc code that is not the impossible form" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-ifsc"
