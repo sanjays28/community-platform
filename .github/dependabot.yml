@@ -85,6 +85,10 @@ updates:
       timezone: "Asia/Kolkata"
     cooldown:
       default-days: 7
+    ignore:
+      # The API runs on Python 3.13 (backend/.python-version). Never propose a new minor or major Python image; patch releases still arrive.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     open-pull-requests-limit: 3
   - package-ecosystem: "docker-compose"
     directory: "/infra/docker"
@@ -95,4 +99,9 @@ updates:
       timezone: "Asia/Kolkata"
     cooldown:
       default-days: 7
+    ignore:
+      # The schema targets PostgreSQL 16. Never propose a new major. Releases inside 16 (16.16, 16.17) are PostgreSQL's minor releases and
+      # carry the fixes, so they stay allowed. These rules name update-types, which never block security updates.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 3

@@ -256,6 +256,16 @@ head, *blocks = re.split(r"(?m)^(?=  - package-ecosystem:)", text)
 kept = [b for b in blocks if not re.match(r"\s*- package-ecosystem: \"docker", b)]
 with open(os.path.join(tmp, "dependabot-no-docker.yml"), "w", encoding="utf-8") as fh:
     fh.write(head + "".join(kept))
+# Dependabot ignore rules: copies of the real file with one rule removed or wrong.
+def dependabot(name, change):
+    with open(os.path.join(tmp, "dependabot-" + name + ".yml"), "w", encoding="utf-8") as fh:
+        fh.write(change(text))
+def drop_rule(dependency):
+    return lambda s: re.sub(r"(?m)^    ignore:\n(?:      #[^\n]*\n)*      - dependency-name: \"" + dependency + r"\"\n        update-types: \[[^\n]*\]\n", "", s, count=1)
+dependabot("no-python-ignore", drop_rule("python"))
+dependabot("no-postgres-ignore", drop_rule("postgres"))
+dependabot("postgres-minor", lambda s: s.replace('update-types: ["version-update:semver-major"]', 'update-types: ["version-update:semver-major", "version-update:semver-minor"]', 1))
+dependabot("bare-rule", lambda s: s.replace('        update-types: ["version-update:semver-major"]\n', "", 1))
 PY
 expect_fail_with "docker files: an image without a digest" "not pinned by digest" python3 tools/ci/check_infra_docker.py "$TMP/docker-nodigest"
 expect_fail_with "docker files: the latest tag" "uses the latest tag" python3 tools/ci/check_infra_docker.py "$TMP/docker-latest"
@@ -272,6 +282,10 @@ mkdir -p "$TMP/docker-empty/infra/docker"
 expect_exit "docker files: nothing to check fails closed" 2 python3 tools/ci/check_infra_docker.py "$TMP/docker-empty"
 expect_pass "dependabot config: the real file covers docker and docker-compose" python3 tools/ci/check_dependabot.py .github/dependabot.yml
 expect_fail_with "dependabot config: no docker entries" "no entry for docker" python3 tools/ci/check_dependabot.py "$TMP/dependabot-no-docker.yml"
+expect_fail_with "dependabot config: no python ignore rule" "docker has no ignore rule for python" python3 tools/ci/check_dependabot.py "$TMP/dependabot-no-python-ignore.yml"
+expect_fail_with "dependabot config: no postgres ignore rule" "docker-compose has no ignore rule for postgres" python3 tools/ci/check_dependabot.py "$TMP/dependabot-no-postgres-ignore.yml"
+expect_fail_with "dependabot config: postgres minor updates ignored" "docker-compose ignore rule for postgres must not cover version-update:semver-minor" python3 tools/ci/check_dependabot.py "$TMP/dependabot-postgres-minor.yml"
+expect_fail_with "dependabot config: an ignore rule without update-types" "has no update-types" python3 tools/ci/check_dependabot.py "$TMP/dependabot-bare-rule.yml"
 
 # 3f. Dev smoke workflow and vercel.json (W1-S0-03): the real files pass their structure tests, and each safety property fails on
 #     a bad sample made from a copy of the real workflow.
