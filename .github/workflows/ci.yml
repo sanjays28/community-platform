@@ -331,6 +331,67 @@ jobs:
       - name: Scan the full history for secrets (explicit config, so no other config file is read)
         run: '"$RUNNER_TEMP/gitleaks/gitleaks" git --redact --no-banner --exit-code 1 --config tools/ci/gitleaks.toml .'
 
+  api-image:
+    name: api-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install the pinned CI Python tools (pyyaml)
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes -r tools/ci/requirements-ci.txt
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+      - name: The Docker files are safe (digest pins, loopback ports, non-root user, no secrets)
+        run: python3 tools/ci/check_infra_docker.py
+      - name: Build the API image
+        run: docker build -f infra/docker/api/Dockerfile -t api-image-ci:test .
+      - name: Run the API image and check it (health answers, docs are off, runs as non-root, no .env inside)
+        run: |
+          trap 'docker rm -f api-ci >/dev/null 2>&1' EXIT
+          docker run -d --name api-ci -p 127.0.0.1:18000:8000 api-image-ci:test
+          ok=0
+          for _ in $(seq 1 40); do
+            if body=$(curl -fsS http://127.0.0.1:18000/v1/health 2>/dev/null); then ok=1; break; fi
+            sleep 1
+          done
+          test "$ok" = 1
+          test "$body" = '{"status":"ok"}'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18000/docs)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18000/openapi.json)" = 404
+          test "$(docker exec api-ci id -u)" = 10001
+          test "$(docker inspect --format '{{.Config.User}}' api-image-ci:test)" = 10001
+          docker exec api-ci test ! -e /app/.env
+          docker exec api-ci test ! -e /app/backend/tests
+          healthy=0
+          for _ in $(seq 1 60); do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' api-ci)" = healthy ]; then healthy=1; break; fi
+            sleep 1
+          done
+          test "$healthy" = 1
+      - name: Start the local services and check them (throwaway password, ports on 127.0.0.1 only, torn down at the end)
+        run: |
+          APP_DB_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$APP_DB_PASSWORD"
+          export APP_DB_PASSWORD APP_DB_PORT=15432 APP_MAIL_SMTP_PORT=11025 APP_MAIL_UI_PORT=18025
+          trap 'docker compose -f infra/docker/docker-compose.yml down -v >/dev/null 2>&1' EXIT
+          docker compose -f infra/docker/docker-compose.yml config -q
+          docker compose -f infra/docker/docker-compose.yml up -d --wait --wait-timeout 120
+          docker compose -f infra/docker/docker-compose.yml exec -T db pg_isready -U local_superuser_never_for_the_app -d platform
+          test "$(docker compose -f infra/docker/docker-compose.yml exec -T db psql -U local_superuser_never_for_the_app -d platform -tAc 'select current_setting($$server_version_num$$)::int / 10000')" = 16
+          test "$(docker compose -f infra/docker/docker-compose.yml port db 5432)" = 127.0.0.1:15432
+          test "$(docker compose -f infra/docker/docker-compose.yml port mail 8025)" = 127.0.0.1:18025
+          curl -fsS http://127.0.0.1:18025/readyz >/dev/null
+
   ci-proof:
     name: ci-proof
     runs-on: ubuntu-24.04
@@ -382,7 +443,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [backend, web, openapi, config-check, tokens, gen-client, demo-data, openapi-breaking, brand-lint, licences, gitleaks, ci-proof]
+    needs: [backend, web, openapi, config-check, tokens, gen-client, demo-data, openapi-breaking, brand-lint, licences, gitleaks, api-image, ci-proof]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

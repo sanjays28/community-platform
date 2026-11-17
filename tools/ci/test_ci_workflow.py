@@ -163,6 +163,41 @@ class WorkflowTests(unittest.TestCase):
         text = "\n".join(lines)
         self.assertLess(text.index("seed-demo"), text.index("git status --porcelain -- packages/api-mocks/fixtures"))
 
+    def test_w1_s0_03_api_image_job_checks_builds_runs_and_tears_down_without_secrets_or_extra_access(self):
+        text = read()
+        self.assertIn("api-image", job_names(text))
+        job = text.split("\n  api-image:\n", 1)[1].split("\n  ci-proof:\n", 1)[0]
+        lines = [line.strip() for line in job.splitlines()]
+        self.assertIn("run: python3 tools/ci/check_infra_docker.py", lines)
+        self.assertIn("--require-hashes -r tools/ci/requirements-ci.txt", job)  # the checker runs in the hashed CI tool environment
+        self.assertIn("docker build -f infra/docker/api/Dockerfile -t api-image-ci:test .", job)
+        for needle in ("/v1/health", "/docs", "/openapi.json", "docker compose -f infra/docker/docker-compose.yml config -q", "up -d --wait", "down -v"):
+            self.assertIn(needle, job, needle)
+        # Ports are published on loopback only, the job has no secret, no login, no extra privilege and cannot pass by ignoring a failure.
+        self.assertNotIn("secrets.", job)
+        for forbidden in ("|| true", "continue-on-error", "--privileged", "--network host", "docker login", "--cap-add", "pull_request_target"):
+            self.assertNotIn(forbidden, job, forbidden)
+        for publish in re.findall(r"(?:-p|--publish)[ =]([^ \n]+)", job):
+            self.assertTrue(publish.startswith("127.0.0.1:"), publish)
+        self.assertIn("persist-credentials: false", job)
+        timeout = re.search(r"timeout-minutes: (\d+)", job)
+        self.assertIsNotNone(timeout)
+        self.assertLessEqual(int(timeout.group(1)), 10)
+        # The services are torn down by a trap, so it also happens when a check in the same step fails.
+        self.assertIn("trap 'docker compose -f infra/docker/docker-compose.yml down -v >/dev/null 2>&1' EXIT", job)
+        self.assertLess(job.index("trap 'docker compose"), job.index("up -d --wait"))
+        # The throwaway password is generated in the run and masked; no literal password is written.
+        self.assertIn("openssl rand -hex 16", job)
+        self.assertIn("::add-mask::", job)
+
+    def test_w1_s0_03_the_proof_job_shows_the_docker_checker_fails_on_bad_samples(self):
+        proof = read().split("\n  ci-proof:\n", 1)[1].split("\n  ci-gate:\n", 1)[0]
+        self.assertIn("run-ci.sh", proof)
+        with open(os.path.join(HERE, "..", "ci-proof", "run-ci.sh"), encoding="utf-8") as fh:
+            script = fh.read()
+        for needle in ("check_infra_docker.py", "not pinned by digest", "not bound to 127.0.0.1", "non-root"):
+            self.assertIn(needle, script, needle)
+
     def test_w1_s0_05_makefile_seed_demo_runs_the_generator_and_is_no_longer_the_failing_stub(self):
         with open(os.path.join(HERE, "..", "..", "Makefile"), encoding="utf-8") as fh:
             makefile = fh.read()
