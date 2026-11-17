@@ -198,6 +198,12 @@ class WorkflowTests(unittest.TestCase):
         for needle in ("check_infra_docker.py", "not pinned by digest", "not bound to 127.0.0.1", "non-root"):
             self.assertIn(needle, script, needle)
 
+    def test_w1_s0_03_the_proof_script_shows_the_dev_smoke_workflow_fails_on_bad_samples(self):
+        with open(os.path.join(HERE, "..", "ci-proof", "run-ci.sh"), encoding="utf-8") as fh:
+            script = fh.read()
+        for needle in ("DEV_SMOKE_WORKFLOW_FILE", "test_dev_smoke_workflow", "pull_request_target", "secrets.", "continue-on-error"):
+            self.assertIn(needle, script, needle)
+
     def test_w1_s0_05_makefile_seed_demo_runs_the_generator_and_is_no_longer_the_failing_stub(self):
         with open(os.path.join(HERE, "..", "..", "Makefile"), encoding="utf-8") as fh:
             makefile = fh.read()

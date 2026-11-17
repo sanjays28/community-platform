@@ -271,6 +271,37 @@ expect_exit "docker files: nothing to check fails closed" 2 python3 tools/ci/che
 expect_pass "dependabot config: the real file covers docker and docker-compose" python3 tools/ci/check_dependabot.py .github/dependabot.yml
 expect_fail_with "dependabot config: no docker entries" "no entry for docker" python3 tools/ci/check_dependabot.py "$TMP/dependabot-no-docker.yml"
 
+# 3f. Dev smoke workflow and vercel.json (W1-S0-03): the real files pass their structure tests, and each safety property fails on
+#     a bad sample made from a copy of the real workflow.
+expect_pass "dev-smoke: the real workflow and vercel.json pass their structure tests" python3 -m unittest tools.ci.test_dev_smoke_workflow
+python3 - "$ROOT" "$TMP" <<'PY'
+import os, sys
+root, tmp = sys.argv[1:3]
+text = open(os.path.join(root, ".github", "workflows", "dev-smoke.yml"), encoding="utf-8").read()
+def write(name, body):
+    with open(os.path.join(tmp, "dev-smoke-" + name + ".yml"), "w", encoding="utf-8") as fh:
+        fh.write(body)
+write("target", text.replace("on:\n  deployment_status:\n", "on:\n  deployment_status:\n  pull_request_" + "target:\n", 1))
+write("secret", text.replace("TARGET_URL: ${{ github.event.deployment_status.environment_url }}", "TARGET_URL: ${{ github.event.deployment_status.environment_url }}\n          EXTRA: ${{ " + "secrets." + "TOKEN }}", 1))
+write("action", text.replace("    steps:\n", "    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n", 1))
+write("inline", text.replace('base="${TARGET_URL%/}"', 'base="${{ github.event.deployment_status.environment_url }}"', 1))
+write("ignore", text.replace("          test \"$ok\" = 1\n", "          test \"$ok\" = 1 || tr" + "ue\n", 1))
+write("continue", text.replace("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    continue-on-" + "error: true\n", 1))
+write("write", text.replace("permissions:\n  contents: read\n\nconcurrency", "permissions:\n  contents: write\n\nconcurrency", 1))
+write("anyone", text.replace(" && github.event.deployment_status.creator.login == 'vercel[bot]'", "", 1))
+write("domain", text.replace("          set -eu\n", "          set -eu\n          echo https://example" + ".com\n", 1))
+PY
+smoke_bad() { env DEV_SMOKE_WORKFLOW_FILE="$TMP/dev-smoke-$1.yml" python3 -m unittest tools.ci.test_dev_smoke_workflow; }
+expect_fail_with "dev-smoke: a pull_request_target trigger" "FAIL: test_w1_s0_03_it_runs_only_on_deployment_status" smoke_bad target
+expect_fail_with "dev-smoke: a secret" "FAIL: test_w1_s0_03_it_uses_no_action_no_checkout_and_no_secret" smoke_bad secret
+expect_fail_with "dev-smoke: an action or checkout" "FAIL: test_w1_s0_03_it_uses_no_action_no_checkout_and_no_secret" smoke_bad action
+expect_fail_with "dev-smoke: event data inside the shell script" "FAIL: test_w1_s0_03_event_data_reaches_the_shell_only_through_env" smoke_bad inline
+expect_fail_with "dev-smoke: a failure that is ignored" "FAIL: test_w1_s0_03_nothing_can_pass_by_ignoring_a_failure_and_the_job_is_short" smoke_bad ignore
+expect_fail_with "dev-smoke: continue-on-error" "FAIL: test_w1_s0_03_nothing_can_pass_by_ignoring_a_failure_and_the_job_is_short" smoke_bad continue
+expect_fail_with "dev-smoke: write permission" "FAIL: test_w1_s0_03_permissions_are_read_only_at_workflow_and_job_level" smoke_bad write
+expect_fail_with "dev-smoke: runs for any deployment creator" "FAIL: test_w1_s0_03_it_only_acts_on_a_finished_production_deployment_made_by_the_vercel_app" smoke_bad anyone
+expect_fail_with "dev-smoke: a domain written in the file" "FAIL: test_w1_s0_03_no_address_or_domain_is_written" smoke_bad domain
+
 # 4. Brand lint: the product name (read from the config at run time, never written in the repo) and a raw colour.
 NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['product']['name'])" "$BRAND_CONFIG/platform/brand.json")
 for d in good name colour; do mkdir -p "$TMP/brand-$d/backend" "$TMP/brand-$d/web" "$TMP/brand-$d/packages"; done
