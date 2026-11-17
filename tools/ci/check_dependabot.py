@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that .github/dependabot.yml covers uv, npm and github-actions, each with a 7-day cooldown.
+"""Checks that .github/dependabot.yml covers uv, npm, github-actions, docker and docker-compose, each with a 7-day cooldown.
 
 Usage: check_dependabot.py [path]   (default .github/dependabot.yml). Exit 0 = ok, 1 = problem.
 Standard library only (a line-based check, not a full YAML parse).
@@ -7,7 +7,7 @@ Standard library only (a line-based check, not a full YAML parse).
 import re
 import sys
 
-REQUIRED = ["uv", "npm", "github-actions"]
+REQUIRED = ["uv", "npm", "github-actions", "docker", "docker-compose"]
 
 
 def main(path: str) -> int:

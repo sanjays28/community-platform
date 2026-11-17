@@ -73,3 +73,26 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 3
+  # Docker images (W1-S0-03): the API image base and uv are in infra/docker/api/Dockerfile, PostgreSQL and Mailpit in the compose
+  # file. Images are pinned by digest; these entries propose new tags and digests. Whether Dependabot reads these
+  # file names is unverified; GitHub reports it on the Dependabot page after the first run.
+  - package-ecosystem: "docker"
+    directory: "/infra/docker/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+  - package-ecosystem: "docker-compose"
+    directory: "/infra/docker"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
