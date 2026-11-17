@@ -227,7 +227,8 @@ class WorkflowTests(unittest.TestCase):
         for row in ("docker files: an image without a digest", "docker files: the latest tag", "docker files: a port not bound to loopback", "docker files: a literal password",
                     "docker files: privileged mode", "docker files: the docker socket mounted", "docker files: an image running as root", "docker files: ADD of a URL",
                     "docker files: a base image without a digest", "docker files: .dockerignore with root-only .env patterns", "dependabot config: no docker entries",
-                    "dependabot config: no python ignore rule", "dependabot config: no postgres ignore rule", "dependabot config: postgres minor updates ignored", "dependabot config: an ignore rule without update-types"):
+                    "dependabot config: no python ignore rule", "dependabot config: no postgres ignore rule", "dependabot config: postgres minor updates ignored", "dependabot config: an ignore rule without update-types",
+                    "dependabot config: a bare rule in flow style", "dependabot config: a wildcard rule that ignores patch updates"):
             self.assertRegex(script, r'expect_fail_with "' + re.escape(row) + '"', row)
 
     def test_w1_s0_03_the_proof_script_shows_the_dev_smoke_workflow_fails_on_bad_samples(self):

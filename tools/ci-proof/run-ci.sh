@@ -266,6 +266,8 @@ dependabot("no-python-ignore", drop_rule("python"))
 dependabot("no-postgres-ignore", drop_rule("postgres"))
 dependabot("postgres-minor", lambda s: s.replace('update-types: ["version-update:semver-major"]', 'update-types: ["version-update:semver-major", "version-update:semver-minor"]', 1))
 dependabot("bare-rule", lambda s: s.replace('        update-types: ["version-update:semver-major"]\n', "", 1))
+dependabot("flow-bare", lambda s: s.replace('  - package-ecosystem: "github-actions"\n    directory: "/"\n', '  - package-ecosystem: "github-actions"\n    directory: "/"\n    ignore: [{dependency-name: "*"}]\n', 1))
+dependabot("wildcard-patch", lambda s: s.replace('  - package-ecosystem: "github-actions"\n    directory: "/"\n', '  - package-ecosystem: "github-actions"\n    directory: "/"\n    ignore:\n      - dependency-name: "*"\n        update-types: ["version-update:semver-patch"]\n', 1))
 PY
 expect_fail_with "docker files: an image without a digest" "not pinned by digest" python3 tools/ci/check_infra_docker.py "$TMP/docker-nodigest"
 expect_fail_with "docker files: the latest tag" "uses the latest tag" python3 tools/ci/check_infra_docker.py "$TMP/docker-latest"
@@ -286,6 +288,8 @@ expect_fail_with "dependabot config: no python ignore rule" "docker has no ignor
 expect_fail_with "dependabot config: no postgres ignore rule" "docker-compose has no ignore rule for postgres" python3 tools/ci/check_dependabot.py "$TMP/dependabot-no-postgres-ignore.yml"
 expect_fail_with "dependabot config: postgres minor updates ignored" "docker-compose ignore rule for postgres must not cover version-update:semver-minor" python3 tools/ci/check_dependabot.py "$TMP/dependabot-postgres-minor.yml"
 expect_fail_with "dependabot config: an ignore rule without update-types" "has no update-types" python3 tools/ci/check_dependabot.py "$TMP/dependabot-bare-rule.yml"
+expect_fail_with "dependabot config: a bare rule in flow style" "block list" python3 tools/ci/check_dependabot.py "$TMP/dependabot-flow-bare.yml"
+expect_fail_with "dependabot config: a wildcard rule that ignores patch updates" "uses a wildcard" python3 tools/ci/check_dependabot.py "$TMP/dependabot-wildcard-patch.yml"
 
 # 3f. Dev smoke workflow and vercel.json (W1-S0-03): the real files pass their structure tests, and each safety property fails on
 #     a bad sample made from a copy of the real workflow.
