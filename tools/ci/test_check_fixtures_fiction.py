@@ -77,7 +77,8 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual(code, 1, value)
 
     def test_w1_s0_05_the_marked_statement_reference_is_allowed(self):
-        code, output = self.check([{"narration": "NEFT/000000" + "123456/A-101/ASHA RAO", "parsed": {"utr": "000000" + "123456"}}], "statement-lines.json")
+        line = {"narration": "NEFT/000000" + "123456/A-101/ASHA RAO", "parsed": {"utr": "000000" + "123456"}}
+        code, output = run([tree({"people.json": envelope([person()]), "statement-lines.json": envelope([line])})])
         self.assertEqual(code, 0, output)
 
     def test_w1_s0_05_a_bank_code_a_pan_and_a_gstin_must_be_the_impossible_forms(self):
@@ -152,6 +153,55 @@ class FixtureTests(unittest.TestCase):
         code, _ = run([os.path.join(tempfile.mkdtemp(), "nowhere")])
         self.assertEqual(code, 2)
 
+    # Review fixes (W1-S0-05): loopholes found by the security review, each with a bad sample built from parts.
+    def test_w1_s0_05_review_a_bank_and_tax_id_in_lower_case_is_still_caught(self):
+        for value in ("hdfc" + "0001234", "abcde" + "1234f", "29abcde" + "1234f1z5"):
+            code, output = self.check([person(note=f"paid via {value}")])
+            self.assertEqual(code, 1, value)
+
+    def test_w1_s0_05_review_digit_runs_with_dots_slashes_or_non_ascii_digits_are_caught(self):
+        for value in ("98765" + ".43210", "1234" + "." + "5678" + "." + "9012", "\uff19\uff18\uff17\uff16\uff15\uff14\uff13\uff12\uff11\uff10"):
+            code, output = self.check([person(note=f"call {value}")])
+            self.assertEqual(code, 1, value)
+
+    def test_w1_s0_05_review_more_domain_endings_are_caught(self):
+        for value in ("shop" + ".ai", "mail" + ".me", "pay" + ".xyz", "t" + ".me/abc", "bit" + ".ly/abc"):
+            code, output = self.check([person(note=f"see {value}")])
+            self.assertEqual(code, 1, value)
+
+    def test_w1_s0_05_review_a_payee_or_vendor_name_must_be_known(self):
+        stranger = "Not" + " A Vendor"
+        for key in ("vendor_name", "upi_payee_name"):
+            code, output = self.check([{key: stranger}], name="expenses.json")
+            self.assertEqual(code, 1, key)
+
+    def test_w1_s0_05_review_a_name_inside_a_bank_narration_must_be_a_known_person(self):
+        good = "NEFT/000000100000/A-102/ASHA RAO"
+        code, output = run([tree({"people.json": envelope([person()]), "statement-lines.json": envelope([{"narration": good}])})])
+        self.assertEqual(code, 0, output)
+        bad = "NEFT/000000100000/A-102/" + "SOME STRANGER"
+        code, output = run([tree({"people.json": envelope([person()]), "statement-lines.json": envelope([{"narration": bad}])})])
+        self.assertEqual(code, 1, output)
+
+    def test_w1_s0_05_review_a_pincode_must_be_the_impossible_000000(self):
+        code, output = self.check([{"pincode": "56" + "0001"}], name="society.json")
+        self.assertEqual(code, 1, output)
+
+    def test_w1_s0_05_review_a_denied_public_figure_name_fails_even_if_it_is_on_the_lists(self):
+        allow = {**ALLOW, "denied_names": ["Asha Rao"]}
+        root = tree({"fiction-allowlist.json": allow, "people.json": envelope([person()])}, allow=False)
+        code, output = run([root])
+        self.assertEqual(code, 1, output)
+        self.assertIn("denied", output)
+
+    def test_w1_s0_05_review_the_committed_allow_list_carries_a_non_empty_deny_list_and_no_person_is_on_it(self):
+        with open(os.path.join(REPO, "packages", "api-mocks", "fixtures", "fiction-allowlist.json"), encoding="utf-8") as fh:
+            allow = json.load(fh)
+        self.assertGreaterEqual(len(allow.get("denied_names", [])), 20)
+        with open(os.path.join(REPO, "packages", "api-mocks", "fixtures", "sunrise-residency", "people.json"), encoding="utf-8") as fh:
+            names = {p["full_name"] for p in json.load(fh)["items"]}
+        self.assertEqual(names & set(allow["denied_names"]), set())
+
 
 class SourceTests(unittest.TestCase):
     def source(self, text, name="x.ts"):
@@ -169,6 +219,22 @@ class SourceTests(unittest.TestCase):
             code, output = self.source(f"export const x = {call};\n")
             self.assertEqual(code, 1, call)
             self.assertIn("x.ts", output)
+
+    def test_w1_s0_05_review_spaced_bracketed_and_aliased_clock_and_random_forms_fail(self):
+        forms = (
+            "Date" + " .now()", "Date" + "\n.now()", 'globalThis["Date"].now()', 'Math["random"]()', "new Intl" + ".DateTimeFormat()",
+            'import { randomBytes } from "node:crypto";', 'const { randomUUID } = require("node:crypto");', "process" + '["hrtime"]()', "performance" + " .now()",
+            "new Date" + "(0)", "Date" + "()", "x.toLocale" + "String()", "process" + ".env.TZ",
+        )
+        for form in forms:
+            code, output = self.source(f"export const x = {form};\n")
+            self.assertEqual(code, 1, form)
+
+    def test_w1_s0_05_review_the_hash_function_import_is_allowed_only_in_write_ts(self):
+        code, output = self.source('import { createHash } from "node:crypto";\n', name="write.ts")
+        self.assertEqual(code, 0, output)
+        code, output = self.source('import { createHash } from "node:crypto";\n', name="other.ts")
+        self.assertEqual(code, 1, output)
 
     def test_w1_s0_05_nested_files_are_scanned_too(self):
         root = tempfile.mkdtemp(prefix="w1-s0-05-source-")

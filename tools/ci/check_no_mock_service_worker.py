@@ -11,7 +11,8 @@ Fails when, anywhere under the root (node_modules, .git and .venv are skipped):
   - a package.json under web/ or mobile/ lists `@platform/api-mocks` or `msw` as anything but a dev dependency
     (dependencies, optionalDependencies, peerDependencies);
   - a source file under web/ or mobile/ that is not a test file (name with .test. or .spec., or a folder named __tests__,
-    test-support or tests) imports `@platform/api-mocks` or `msw`, or calls `setupWorker(` or `serviceWorker.register(`;
+    test-support or tests) imports `@platform/api-mocks` or `msw`, names a path into the mock package (`api-mocks/fixtures`, `seed`, `src`,
+    `scripts` or `generated`, W1-S0-05), or calls `setupWorker(` or `serviceWorker.register(`;
   - a package.json cannot be read or parsed (fail closed: it could hide any of the above).
 Usage: check_no_mock_service_worker.py [ROOT]   (default: the repository root). Exit 0 = ok, 1 = found, 2 = ROOT is not a folder.
 """
@@ -27,6 +28,7 @@ TEST_FOLDERS = {"__tests__", "test-support", "tests", "test"}
 MOCK_PACKAGES = ("@platform/api-mocks", "msw")
 NON_DEV_FIELDS = ("dependencies", "optionalDependencies", "peerDependencies")
 IMPORT = re.compile(r"""(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*)["'](@platform/api-mocks|msw)(?:/[^"']*)?["']""")
+PATH_TO_MOCKS = re.compile(r"""["'][^"']*(?:packages/)?api-mocks/(?:fixtures|seed|src|scripts|generated)\b[^"']*["']""")
 WORKER_CALL = re.compile(r"\bsetupWorker\s*\(|\bserviceWorker\s*\.\s*register\s*\(")
 
 
@@ -66,6 +68,9 @@ def check_source(path, rel, problems):
     match = IMPORT.search(text)
     if match:
         problems.append(f"{rel}: app code imports {match.group(1)}; mocks are for tests only")
+    match = PATH_TO_MOCKS.search(text)
+    if match:
+        problems.append(f"{rel}: app code reaches into the mock package by a path ({match.group(0).strip(chr(34) + chr(39))}); fixtures and the generator are for tests only")
     if WORKER_CALL.search(text):
         problems.append(f"{rel}: registers a service worker or starts a mock worker; no worker may ship")
 

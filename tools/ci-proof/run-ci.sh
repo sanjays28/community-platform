@@ -185,14 +185,28 @@ fiction_case pan '{"pan":"'"ABCDE"'1234F"}'
 fiction_case url '{"note":"see '"https"'://'"real"'-bank.com/pay"}'
 fiction_case token '{"note":"'"$(printf 'z%.0s' $(seq 1 40))"'"}'
 fiction_case name '{"billing_party_name":"'"Not A Person"'"}'
-expect_fail_with "fiction scan: a real-form mobile number" "phone" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-phone"
-expect_fail_with "fiction scan: an email outside example.invalid" "email" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-email"
-expect_fail_with "fiction scan: a long digit run" "digits" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-digits"
-expect_fail_with "fiction scan: a real-form IFSC" "ifsc" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-ifsc"
-expect_fail_with "fiction scan: a real-form PAN" "pan" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-pan"
+expect_fail_with "fiction scan: a real-form mobile number" "real-form mobile phone" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-phone"
+expect_fail_with "fiction scan: an email outside example.invalid" "email outside the reserved domain" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-email"
+expect_fail_with "fiction scan: a long digit run" "a run of [0-9]+ digits" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-digits"
+expect_fail_with "fiction scan: a real-form IFSC" "ifsc code that is not the impossible form" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-ifsc"
+expect_fail_with "fiction scan: a real-form PAN" "pan that is not the impossible form" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-pan"
 expect_fail_with "fiction scan: a web address outside the reserved names" "web address" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-url"
 expect_fail_with "fiction scan: a token-like string" "token-like" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-token"
-expect_fail_with "fiction scan: a name that is not a person of the society" "name" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-name"
+expect_fail_with "fiction scan: a name that is not a person of the society" "is not a person of this society" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-name"
+fiction_case lower '{"note":"'"hdfc"'0001234"}'
+fiction_case dotted '{"note":"call '"98765"'.'"43210"'"}'
+fiction_case pincode '{"pincode":"'"56"'0001"}'
+expect_fail_with "fiction scan: a bank code in lower case" "ifsc code that is not the impossible form" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-lower"
+expect_fail_with "fiction scan: a digit run split by dots" "a run of [0-9]+ digits" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-dotted"
+expect_fail_with "fiction scan: a pincode that is not 000000" "pincode that is not the impossible form" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-pincode"
+mkdir -p "$TMP/fiction-denied"
+printf '{"given_names":["Asha"],"family_names":["Rao"],"denied_names":["Asha Rao"]}\n' >"$TMP/fiction-denied/fiction-allowlist.json"
+printf '{"society_id":"s","items":[{"full_name":"Asha Rao"}]}\n' >"$TMP/fiction-denied/people.json"
+expect_fail_with "fiction scan: the name of a denied public figure" "denied list" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-denied"
+mkdir -p "$TMP/fiction-narration"; cp "$FIX/fiction-allowlist.json" "$TMP/fiction-narration/"
+printf '{"society_id":"s","items":[{"full_name":"Asha Rao"}]}\n' >"$TMP/fiction-narration/people.json"
+printf '{"society_id":"s","items":[{"narration":"NEFT/000000100000/A-1/%s"}]}\n' "SOME STRANGER" >"$TMP/fiction-narration/statement-lines.json"
+expect_fail_with "fiction scan: a stranger's name in a bank narration" "bank narration" python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-narration"
 mkdir -p "$TMP/fiction-noallow"; printf '{"society_id":"s","items":[]}\n' >"$TMP/fiction-noallow/units.json"
 expect_exit "fiction scan: a missing allow list fails closed" 2 python3 tools/ci/check_fixtures_fiction.py "$TMP/fiction-noallow"
 for call in "Math.random()" "Date.now()" "new Date()" "performance.now()" "crypto.randomUUID()" "process.hrtime()"; do
@@ -201,6 +215,12 @@ for call in "Math.random()" "Date.now()" "new Date()" "performance.now()" "crypt
   expect_fail_with "generator source: $call is refused" "reads the clock" python3 tools/ci/check_fixtures_fiction.py --source-dir "$TMP/clock-$slug"
 done
 mkdir -p "$TMP/clock-comment"; printf '// Date.now() is never used here\nexport const x = 1;\n' >"$TMP/clock-comment/a.ts"
+for form in 'Date .now()' 'Math["random"]()' 'new Intl.DateTimeFormat()' 'const { randomBytes } = require("node:crypto")' 'process["hrtime"]()'; do
+  slug=$(printf '%s' "$form" | tr -c 'A-Za-z' '-'); mkdir -p "$TMP/clock2-$slug"; printf 'export const x = %s;\n' "$form" >"$TMP/clock2-$slug/a.ts"
+  expect_fail_with "generator source: $form is refused" "reads the clock" python3 tools/ci/check_fixtures_fiction.py --source-dir "$TMP/clock2-$slug"
+done
+mkdir -p "$TMP/mock-path/web/app"; printf 'import d from "../../../packages/api-mocks/fixtures/sunrise-residency/invoices.json";\n' >"$TMP/mock-path/web/app/page.tsx"
+expect_fail_with "mock guard: app code reaching the demo fixtures by a path" "reaches into the mock package" python3 tools/ci/check_no_mock_service_worker.py "$TMP/mock-path"
 expect_pass "generator source: a comment that names a clock call is fine" python3 tools/ci/check_fixtures_fiction.py --source-dir "$TMP/clock-comment"
 mkdir -p "$TMP/seed-noval"
 expect_exit "seed-demo: an unknown shape is refused and writes nothing" 2 node packages/api-mocks/scripts/seed-demo.ts --shape nope --out "$TMP/seed-noval"
