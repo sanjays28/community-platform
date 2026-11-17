@@ -51,5 +51,14 @@ jobs:
           fetch -D headers.txt -o page.html "$base/"
           grep -i -q '^x-robots-tag:.*noindex' headers.txt
           grep -i -q '<title>[^<][^<]*</title>' page.html
-          fetch "$base/robots.txt" | grep -q '^Disallow: /$'
-          test "$(curl -s -o /dev/null -w '%{http_code}' --proto '=https' --tlsv1.2 --max-time 20 "$base/mockServiceWorker.js")" = 404
+          fetch "$base/robots.txt" -o robots.txt
+          grep -q '^Disallow: /$' robots.txt
+          sw=000
+          for _ in 1 2 3; do
+            sw=$(curl -s -o /dev/null -w '%{http_code}' --proto '=https' --tlsv1.2 --max-time 20 "$base/mockServiceWorker.js") || sw=000
+            case "$sw" in
+              000|5??) sleep 10 ;;
+              *) break ;;
+            esac
+          done
+          test "$sw" = 404

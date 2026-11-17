@@ -187,7 +187,9 @@ class WorkflowTests(unittest.TestCase):
             if re.search(r"\bcurl\b", line) and "docker" not in line.split("curl", 1)[0]:
                 self.assertIn("--max-time", line, line.strip())
         # Nested .env files must not be inside the image; the logs are shown when a check fails; a registry hiccup is retried.
-        self.assertIn("find /app -name '.env*'", job)
+        self.assertIn("nested_env=$(docker exec api-ci find /app -name '.env*')", job)  # its own statement, so a failing command stops the step
+        self.assertIn('test -z "$nested_env"', job)
+        self.assertNotIn('test -z "$(', job)  # a command substitution inside test would let a failing command pass silently
         self.assertIn("docker logs api-ci", job)
         self.assertEqual(job.count("for _ in 1 2 3; do"), 2)  # the build and the compose start are each retried
         self.assertIn("pg_isready -h 127.0.0.1", job)

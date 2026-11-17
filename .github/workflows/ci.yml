@@ -380,7 +380,8 @@ jobs:
           test "$(docker inspect --format '{{.Config.User}}' api-image-ci:test)" = 10001
           docker exec api-ci test ! -e /app/.env
           docker exec api-ci test ! -e /app/backend/tests
-          test -z "$(docker exec api-ci find /app -name '.env*')"
+          nested_env=$(docker exec api-ci find /app -name '.env*')
+          test -z "$nested_env"
           healthy=0
           for _ in $(seq 1 60); do
             if [ "$(docker inspect --format '{{.State.Health.Status}}' api-ci)" = healthy ]; then healthy=1; break; fi

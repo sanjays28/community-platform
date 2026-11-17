@@ -101,6 +101,7 @@ class DevSmokeWorkflowTests(unittest.TestCase):
 
 STUB_CURL = r"""#!/bin/bash
 # A stand-in for curl that answers from STUB_MODE and records every call in STUB_LOG.
+ALL_ARGS="$*"
 echo "$*" >> "$STUB_LOG"
 out=""; hdr=""; wcode=0; url=""
 while [ $# -gt 0 ]; do
@@ -114,9 +115,17 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$STUB_MODE" = down ] && exit 22
+# With -f, curl fails on an error status; without it, it exits 0 and the body is whatever the server sent. The mode "gone" is a
+# server that answers 404 with a normal looking page, so only a script that passes -f notices.
+failf=0; case " $ALL_ARGS " in *" -fsS "*|*" -f "*|*" -sf "*|*" -fs "*) failf=1 ;; esac
+if [ "$STUB_MODE" = gone ] && [ "$failf" = 1 ]; then exit 22; fi
+if [ "$STUB_MODE" = swdown ]; then case "$url" in */mockServiceWorker.js) [ "$wcode" = 1 ] && printf 000; exit 28 ;; esac; fi
 case "$url" in
   */mockServiceWorker.js) if [ "$wcode" = 1 ]; then [ "$STUB_MODE" = worker ] && printf 200 || printf 404; fi; exit 0 ;;
-  */robots.txt) if [ "$STUB_MODE" = allow ]; then printf 'User-Agent: *\nAllow: /\n'; else printf 'User-Agent: *\nDisallow: /\n'; fi; exit 0 ;;
+  */robots.txt)
+    if [ "$STUB_MODE" = allow ]; then body='User-Agent: *\nAllow: /\n'; else body='User-Agent: *\nDisallow: /\n'; fi
+    if [ -n "$out" ]; then printf "$body" > "$out"; else printf "$body"; fi
+    exit 0 ;;
 esac
 if [ -n "$hdr" ]; then
   { printf 'HTTP/2 200\r\n'; [ "$STUB_MODE" = noheader ] || printf 'X-Robots-Tag: noindex, nofollow, noarchive\r\n'; } > "$hdr"
@@ -136,7 +145,7 @@ class SmokeScriptBehaviourTests(unittest.TestCase):
         steps = workflow()["jobs"]["smoke"]["steps"]
         cls.script = "\n".join(step["run"] for step in steps if "run" in step)
         cls.bin = tempfile.mkdtemp(prefix="w1-s0-03-stubs-")
-        for name, body in (("curl", STUB_CURL), ("sleep", "#!/bin/bash\nexit 0\n")):
+        for name, body in (("curl", STUB_CURL), ("sleep", '#!/bin/bash\necho "sleep $*" >> "$STUB_SLEEP_LOG"\n')):
             path = os.path.join(cls.bin, name)
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(body)
@@ -146,8 +155,12 @@ class SmokeScriptBehaviourTests(unittest.TestCase):
         work = tempfile.mkdtemp(prefix="w1-s0-03-smoke-")
         log = os.path.join(work, "calls.log")
         open(log, "w").close()
-        env = {"PATH": self.bin + os.pathsep + "/usr/bin:/bin", "DEPLOYMENT_URL": deployment_url, "DEV_WEB_URL": dev_web_url, "STUB_MODE": mode, "STUB_LOG": log}
+        sleeps = os.path.join(work, "sleeps.log")
+        open(sleeps, "w").close()
+        env = {"PATH": self.bin + os.pathsep + "/usr/bin:/bin", "DEPLOYMENT_URL": deployment_url, "DEV_WEB_URL": dev_web_url, "STUB_MODE": mode, "STUB_LOG": log, "STUB_SLEEP_LOG": sleeps}
         result = subprocess.run(["bash", "-c", self.script], cwd=work, env=env, capture_output=True, text=True, timeout=60)
+        with open(sleeps, encoding="utf-8") as fh:
+            self.sleep_calls = fh.read().splitlines()
         with open(log, encoding="utf-8") as fh:
             return result, fh.read()
 
@@ -185,6 +198,24 @@ class SmokeScriptBehaviourTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(len([line for line in calls.splitlines() if "page.html" in line]), 6)
         self.assertIn("DEV_WEB_URL", result.stdout + result.stderr)
+
+    def test_w1_s0_03_a_deployment_that_answers_404_is_a_failure_because_curl_is_told_to_fail_on_errors(self):
+        result, _ = self.run_script(mode="gone")
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_w1_s0_03_retries_wait_ten_seconds_between_attempts(self):
+        result, _ = self.run_script(mode="down")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.sleep_calls.count("sleep 10"), 6)
+
+    def test_w1_s0_03_a_network_error_on_the_mock_worker_check_is_retried_then_fails(self):
+        result, calls = self.run_script(mode="swdown")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(len([line for line in calls.splitlines() if "mockServiceWorker.js" in line]), 3)
+
+    def test_w1_s0_03_the_robots_check_reads_a_file_so_curl_is_never_cut_off_by_grep(self):
+        self.assertNotRegex(self.script, r"fetch [^\n]*\|\s*grep")
+        self.assertIn("-o robots.txt", self.script)
 
     def test_w1_s0_03_every_page_fetch_is_retried_not_only_the_first(self):
         script = self.script
