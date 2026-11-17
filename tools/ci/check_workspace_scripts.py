@@ -4,7 +4,8 @@
 Replaces `pnpm -r --if-present`, which silently skips a missing script. Rules:
   every workspace package must define `typecheck`; @platform/web must also define `lint`, `test` and `build`;
   @platform/config must also define `test` and `tokens` (the token build that CI re-runs);
-  @platform/api-client and @platform/api-mocks must also define `generate` and `test` (the generators that CI re-runs).
+  @platform/api-client and @platform/api-mocks must also define `generate` and `test` (the generators that CI re-runs);
+  @platform/api-mocks must also define `seed-demo` (the demo data generator that CI re-runs).
 Usage: check_workspace_scripts.py [repository-root]   Exit 0 = ok, 1 = problem.
 """
 import glob
@@ -19,6 +20,8 @@ CONFIG_NAME = "@platform/config"
 CONFIG_REQUIRED = ("test", "tokens")
 GENERATED_PACKAGES = ("@platform/api-client", "@platform/api-mocks")
 GENERATED_REQUIRED = ("generate", "test")
+MOCKS_NAME = "@platform/api-mocks"
+MOCKS_REQUIRED = ("seed-demo",)
 
 
 def workspace_globs(root):
@@ -63,7 +66,7 @@ def check(root):
             name = data.get("name", os.path.relpath(directory, root))
             names.append(name)
             scripts = data.get("scripts", {})
-            required = ("typecheck",) + (WEB_REQUIRED if name == WEB_NAME else ()) + (CONFIG_REQUIRED if name == CONFIG_NAME else ()) + (GENERATED_REQUIRED if name in GENERATED_PACKAGES else ())
+            required = ("typecheck",) + (WEB_REQUIRED if name == WEB_NAME else ()) + (CONFIG_REQUIRED if name == CONFIG_NAME else ()) + (GENERATED_REQUIRED if name in GENERATED_PACKAGES else ()) + (MOCKS_REQUIRED if name == MOCKS_NAME else ())
             for script in required:
                 if script not in scripts:
                     problems.append(f"{name} has no '{script}' script")

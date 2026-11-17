@@ -58,8 +58,20 @@ class WorkspaceScriptTests(unittest.TestCase):
         for name, folder in (("@platform/api-client", "api-client"), ("@platform/api-mocks", "api-mocks")):
             os.makedirs(os.path.join(root, "packages", folder))
             with open(os.path.join(root, "packages", folder, "package.json"), "w") as fh:
-                json.dump({"name": name, "scripts": {"typecheck": "x", "generate": "x", "test": "x"}}, fh)
+                json.dump({"name": name, "scripts": {"typecheck": "x", "generate": "x", "test": "x", "seed-demo": "x"}}, fh)
         self.assertEqual(cw.check(root), [])
+
+    def test_w1_s0_05_the_mock_package_needs_the_seed_demo_script_that_ci_re_runs(self):
+        root = make_workspace(GOOD_WEB, {"typecheck": "tsc"})
+        os.makedirs(os.path.join(root, "packages", "api-mocks"))
+        with open(os.path.join(root, "packages", "api-mocks", "package.json"), "w") as fh:
+            json.dump({"name": "@platform/api-mocks", "scripts": {"typecheck": "x", "generate": "x", "test": "x"}}, fh)
+        problems = cw.check(root)
+        self.assertTrue(any("@platform/api-mocks" in p and "seed-demo" in p for p in problems))
+
+    def test_w1_s0_05_the_real_repository_defines_seed_demo(self):
+        with open(os.path.join(REPO, "packages", "api-mocks", "package.json"), encoding="utf-8") as fh:
+            self.assertIn("seed-demo", json.load(fh)["scripts"])
 
     def test_w1_s0_02_complete_workspace_passes(self):
         self.assertEqual(cw.check(make_workspace(GOOD_WEB, {"typecheck": "tsc"})), [])

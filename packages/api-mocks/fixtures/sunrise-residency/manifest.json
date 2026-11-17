@@ -1,0 +1,139 @@
+{
+  "slug": "sunrise-residency",
+  "society_id": "7650d5c7-59aa-4bee-93a0-ee2f8830fc12",
+  "seed": 20261130,
+  "as_of": "2026-11-30",
+  "generator": "packages/api-mocks/seed (make seed-demo)",
+  "files": {
+    "society": {
+      "count": 1,
+      "bytes": 474,
+      "sha256": "581a8e9dbc8434dc5604b1949c420c78181dc8742cd8000e04d7f8df9c94af58"
+    },
+    "blocks": {
+      "count": 4,
+      "bytes": 641,
+      "sha256": "d1d61de7be843ca27c8b95c19d68ac54136186ddf658f702eb7f1a39a3f92fd6"
+    },
+    "units": {
+      "count": 200,
+      "bytes": 82140,
+      "sha256": "b6a08eb782c36fa2b83f7cffb659c2a7deaa21f5369bf76a4ec5f794ddf4ebdf"
+    },
+    "people": {
+      "count": 247,
+      "bytes": 97569,
+      "sha256": "8833bac1b39e7e8d0f51f267bbb0c4ae1c4961a29460243ac441ca7beaa7d930"
+    },
+    "memberships": {
+      "count": 247,
+      "bytes": 79413,
+      "sha256": "68ba77140612171e14ee63983efa5de7675e47c69045d0a8f842b2595997af43"
+    },
+    "charge-heads": {
+      "count": 3,
+      "bytes": 934,
+      "sha256": "ac05dc7083d5f386e93cb175ca95d0c924a4393ac767c2b9e4e1eef9b8b0267c"
+    },
+    "billing-policies": {
+      "count": 1,
+      "bytes": 750,
+      "sha256": "14d28b87dca1014c8e60efe2517f7b30e03250894fc80625e04f33619193a8d7"
+    },
+    "policy-versions": {
+      "count": 1,
+      "bytes": 619,
+      "sha256": "b39337eed27928ece84a7c932228abed3f434de46dca797287ad235b09dba984"
+    },
+    "billing-runs": {
+      "count": 12,
+      "bytes": 5849,
+      "sha256": "2c56ae417e3c6a5db1be653599678e78b024e54597eba26191721d330f02c728"
+    },
+    "invoices": {
+      "count": 2792,
+      "bytes": 2381986,
+      "sha256": "324b45a3c139c33833989cbdf30bb776f8b095ab9258ce256573ea7b279962d0"
+    },
+    "payments": {
+      "count": 2144,
+      "bytes": 2009110,
+      "sha256": "1432ac6c8bc240143d9f6ee742dec446e7f2d137c7d9b0af1fb47ec9f27bc1d4"
+    },
+    "receipts": {
+      "count": 2144,
+      "bytes": 480569,
+      "sha256": "fe3397b2d28e54b8ec020851a746b5ee0f0558b2df6fec53820351fb23525857"
+    },
+    "accounts": {
+      "count": 61,
+      "bytes": 13232,
+      "sha256": "53fa9a7b85e1d91ce417645515b0dd9932bfe9615ca2a3fbe3b2afd9c4222da6"
+    },
+    "bank-accounts": {
+      "count": 1,
+      "bytes": 388,
+      "sha256": "3112e7e779e60baaca57fd18dd83ca5c665510db67b8a96f87d02b2de18c4de7"
+    },
+    "journal-entries": {
+      "count": 7429,
+      "bytes": 4179299,
+      "sha256": "4d5254f92f5691ab904d4f3b3d2ef8c905894962cd80201afdde50946d9b3b9a"
+    },
+    "vendors": {
+      "count": 5,
+      "bytes": 1732,
+      "sha256": "3560de7b625092dd27b23045bdd51ee54478f06d31b3f9bd6ab87abb45186a61"
+    },
+    "expenses": {
+      "count": 60,
+      "bytes": 48441,
+      "sha256": "40f28c857bd80b978d6f17c035526d250a0d3d1982768944e7bc3ef492cf5dd1"
+    },
+    "statement-lines": {
+      "count": 483,
+      "bytes": 155083,
+      "sha256": "340005e3ac4ee3af532262daacd91fcbbaf232c9a8956531acf9e95969ec8c83"
+    },
+    "ticket-categories": {
+      "count": 8,
+      "bytes": 1353,
+      "sha256": "dabd97ba040b30b6511dc19ccae72360d5210237b966641ba3f92714ddbc22e3"
+    },
+    "tickets": {
+      "count": 60,
+      "bytes": 83455,
+      "sha256": "94694e0340e60d5660b5a1331a5be6c2b002a67e8fff4ffce692d74c577c3548"
+    },
+    "notices": {
+      "count": 10,
+      "bytes": 5190,
+      "sha256": "8a153b44bbcbe58c7127daba9a563392387a316f1a85ba4ae8a709619a033036"
+    },
+    "polls": {
+      "count": 2,
+      "bytes": 1297,
+      "sha256": "1e5347c365156c2254963c5e6c5df4b05a601016f198893e62089f343feb0665"
+    },
+    "settings": {
+      "count": 1,
+      "bytes": 879,
+      "sha256": "a6aba4db4133b0927cbe3919532a92c2c4d7c5498515076e0496f79c2c6d0682"
+    },
+    "dashboard": {
+      "count": 1,
+      "bytes": 1292,
+      "sha256": "6037da335c3b830462c354dfb9446c8559cebb159fce56a376400d9d4d9435f5"
+    },
+    "finance-summary": {
+      "count": 1,
+      "bytes": 539,
+      "sha256": "a273be27eed7749031a7f22240cee01da33167f7417e7ae3cc70f4116a4991ce"
+    },
+    "me": {
+      "count": 1,
+      "bytes": 630,
+      "sha256": "f9352c6354714fb74c0aaadb3f03fa46cfb213243ed1847b61000ee3081132e0"
+    }
+  }
+}

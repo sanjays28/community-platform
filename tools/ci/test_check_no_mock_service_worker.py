@@ -123,6 +123,24 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(code, 0)
 
 
+    def test_w1_s0_05_review_app_code_may_not_reach_the_demo_fixtures_or_generator_by_a_path(self):
+        for spec in ("../../packages/api-mocks/fixtures/sunrise-residency/invoices.json", "../../packages/api-mocks/seed/dataset.ts", "../../../packages/api-mocks/src/index.ts", "@platform/api-mocks/fixtures/x.json"):
+            code, output = run(tree({"web/app/page.tsx": f'import data from "{spec}";\n'}))
+            self.assertEqual(code, 1, spec)
+            self.assertIn("web/app/page.tsx", output)
+
+    def test_w1_s0_05_review2_a_template_literal_path_is_caught_too(self):
+        code, output = run(tree({"web/app/page.tsx": "const d = await import(`../../packages/api-mocks/fixtures/${name}.json`);\n"}))
+        self.assertEqual(code, 1, output)
+
+    def test_w1_s0_05_review_a_test_file_may_load_the_fixtures_by_a_path(self):
+        code, output = run(tree({"web/app/page.test.tsx": 'import data from "../../packages/api-mocks/fixtures/sunrise-residency/invoices.json";\n'}))
+        self.assertEqual(code, 0, output)
+
+    def test_w1_s0_05_review_the_mock_package_itself_may_name_its_own_folders(self):
+        code, output = run(tree({"packages/api-mocks/src/node.ts": 'const f = "../fixtures/sunrise-residency";\n'}))
+        self.assertEqual(code, 0, output)
+
     def test_w1_s0_04_a_missing_root_fails_closed(self):
         code, output = run(os.path.join(tempfile.mkdtemp(), "nowhere"))
         self.assertEqual(code, 2)

@@ -1,0 +1,3 @@
+{"society_id":"7650d5c7-59aa-4bee-93a0-ee2f8830fc12","items":[
+{"id":"f73aec84-18dc-4b5b-b656-eac6c1009912","policy_id":"e43fadfe-3c99-442d-8c17-8b1611886674","version_no":1,"effective_from":"2025-12-01","components":[{"charge_head_id":"ea5062f0-3f0a-4ca4-a6a5-45200882adef","kind":"per_unit_rate","rate":300,"basis":"carpet_area","rounding":"paisa","label":"Maintenance"},{"charge_head_id":"9ac96cb8-3e55-43cc-973d-f69c35c6aa1a","kind":"per_unit_rate","rate":50000,"basis":"flat","rounding":"paisa","label":"Sinking fund per flat"}],"frozen_at":"2025-12-05T10:00:00+05:30","created_at":"2025-10-01T10:00:00+05:30"}
+]}

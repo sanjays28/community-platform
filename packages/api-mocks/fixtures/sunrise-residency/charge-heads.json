@@ -1,0 +1,5 @@
+{"society_id":"7650d5c7-59aa-4bee-93a0-ee2f8830fc12","items":[
+{"id":"07d48882-5890-4cc4-a16c-ed7cf122719b","version":1,"created_at":"2025-10-01T10:00:00+05:30","code":"LATE_FEE","name":"Late payment charges","account_id":"c1338920-0299-4351-9676-6834c71be353","account_code":"4106","kind":"income","settlement_rank":1,"tax_rate_bp":0,"is_active":true},
+{"id":"ea5062f0-3f0a-4ca4-a6a5-45200882adef","version":1,"created_at":"2025-10-01T10:00:00+05:30","code":"MAINTENANCE","name":"Maintenance charges","account_id":"d92000b9-d793-4020-a403-76a80709660e","account_code":"4101","kind":"income","settlement_rank":3,"tax_rate_bp":0,"is_active":true},
+{"id":"9ac96cb8-3e55-43cc-973d-f69c35c6aa1a","version":1,"created_at":"2025-10-01T10:00:00+05:30","code":"SINKING_FUND","name":"Sinking fund","account_id":"fed5834e-0074-498e-bd51-016a75495b2a","account_code":"3201","kind":"fund","settlement_rank":4,"tax_rate_bp":0,"is_active":true}
+]}

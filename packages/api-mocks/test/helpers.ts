@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Ajv } from "ajv";
+import { Ajv, type ValidateFunction } from "ajv";
 import addFormats from "ajv-formats";
 import { parse } from "yaml";
 
@@ -24,9 +24,15 @@ const ajv = new Ajv({ strict: false, allErrors: true });
 addFormats.default(ajv);
 ajv.addSchema(point({ $id: "contract", components: contract.components }) as object);
 
-/** Validate a value against a contract schema (OpenAPI 3.0: nullable is understood). Returns the list of problems. */
+const compiled = new WeakMap<object, ValidateFunction>();
+
+/** Validate a value against a contract schema (OpenAPI 3.0: nullable is understood). Returns the list of problems. The compiled validator is cached per schema. */
 export function problems(schema: unknown, value: unknown): string[] {
-  const validate = ajv.compile(point(schema) as object);
+  let validate = compiled.get(schema as object);
+  if (!validate) {
+    validate = ajv.compile(point(schema) as object);
+    compiled.set(schema as object, validate);
+  }
   return validate(value) ? [] : (validate.errors ?? []).map((e) => `${e.instancePath || "/"} ${e.message}`);
 }
 
