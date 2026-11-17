@@ -1,6 +1,6 @@
 # Dev environment (W1-S0-03, decision D-10)
 
-Status: Draft. Written with ticket W1-S0-03. Environments and accounts are in `environments-and-access.md`; the spending rule is in `docs/02-business/pre-launch-spend-plan.md`.
+Status: Draft. Written with ticket W1-S0-03 (local services, API image, dev web deploy). Environments and accounts are in `environments-and-access.md`; the spending rule is in `docs/02-business/pre-launch-spend-plan.md`.
 
 Until sprint 13 (decision D-10, option A) the "dev environment" means free tiers only:
 
@@ -8,7 +8,7 @@ Until sprint 13 (decision D-10, option A) the "dev environment" means free tiers
 | --- | --- | --- |
 | Database and mail catcher | Docker on your machine (`make services-up`) | Free |
 | API | Your machine (`make dev`). A container image is built and run in CI to prove it can be deployed. No cloud API until W1-S13-07 | Free |
-| Web | Your machine (`make dev`) |  Free |
+| Web | Your machine (`make dev`), and the dev web app on Vercel Hobby, updated by every merge to `main` | Free |
 
 No AWS account is opened for this ticket. Nothing here holds real resident data, and no secret is written anywhere in the repository.
 
@@ -46,6 +46,42 @@ Nothing is hosted from it yet. The `api-image` job in CI builds it, runs it, and
 | `ghcr.io/astral-sh/uv` | `0.13.7` | `sha256:96f40d39...` | 3 Nov 2026 | MIT or Apache-2.0 | Installs the locked dependencies (the same uv version CI uses) |
 
 Full digests are in the files. To update an image, take the newest tag that is at least 7 days old, read its digest from the registry (not from a mirror), change tag and digest together, and let CI run.
+
+## Dev web app on Vercel Hobby
+
+Every merge to `main` updates the dev web app on Vercel (Hobby plan, Git integration). Vercel builds `web/` from the repository with the settings in `web/vercel.json`: the same locked install as CI (`--frozen-lockfile --ignore-scripts --ignore-pnpmfile`) and `next build`. There is no Vercel token anywhere in GitHub, and no secret in Vercel's environment variables for this ticket. The only variable is `APP_ENV=dev`.
+
+What it shows: the placeholder pages only. It calls no API, sets no cookie, holds no real data, and the mocks are never part of it (the mock guard in CI keeps them out of app code). The site name on the page comes from `config/platform/brand.json`; no address is written in the repository (ADR-0005).
+
+Who may see it: the production address of a Hobby project cannot be password protected (only preview addresses can), so treat the dev site as **public to anyone who guesses the address**. It is for you and reviewers only. To limit the exposure the project name is neutral with a random suffix, every response carries `X-Robots-Tag: noindex, nofollow, noarchive`, and `/robots.txt` disallows everything. Only `APP_ENV=prod` removes both, and an unset or misspelled value keeps the site hidden. Vercel's Hobby plan is for non-commercial use, so committee demos run from the laptop (decision D-10).
+
+### One-time setup (founder). The screens may be worded slightly differently.
+
+1. Sign up at Vercel with GitHub, on the **Hobby** plan. Add no payment card. Turn on two-factor sign-in in Account Settings, Security.
+2. Add New, Project, Import Git Repository. When Vercel asks to install its GitHub App choose **Only select repositories** and pick this repository only.
+3. Project settings: Root Directory `web`; tick **Include source files outside of the Root Directory in the Build Step**; Framework Next.js; Node.js Version 26.x; a neutral project name with a random suffix.
+4. Environment Variables: `APP_ENV` = `dev` for Production and Preview. Add nothing else.
+5. Deployment Protection: **Vercel Authentication, Standard Protection** on. Git: Production Branch `main`. Security: keep **Git Fork Protection** on.
+6. GitHub, Settings, Billing and plans: the Actions spending limit stays at $0.
+
+### Checking a deployment
+
+The `dev-smoke` workflow (`.github/workflows/dev-smoke.yml`) runs by itself after Vercel reports a successful Production deployment made by the Vercel app. It checks that the page answers over https, has a title, says `noindex`, that `/robots.txt` disallows everything and that no mock service worker is served. It cannot stop a deployment (the repository has no branch protection on this plan), so a red run is the alarm. It runs only from the default branch, so it starts working after the first merge. If it never appears, look at the repository's Actions page: the run is skipped when the deployment was not a Production deployment or was not created by the Vercel app.
+
+To check by hand, set the address in your shell (never in a file) and run:
+
+```
+DEV_URL=<the address Vercel shows for the production deployment>
+curl -sI "$DEV_URL" | grep -i x-robots-tag
+curl -s "$DEV_URL/robots.txt"
+curl -s -o /dev/null -w '%{http_code}\n' "$DEV_URL/mockServiceWorker.js"
+```
+
+Expect the noindex header, `Disallow: /`, and `404`.
+
+### Limits that could cost money
+
+A Hobby project cannot be billed: Vercel limits it instead (100 deployments a day, and a 30-day wait after a limit is exceeded). Adding a payment card or upgrading is the only way to pay, so do neither. Check the usage page of the project now and then.
 
 ## Not in this environment yet
 
