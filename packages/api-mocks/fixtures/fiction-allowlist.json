@@ -140,5 +140,29 @@
     "Varghese",
     "Verma",
     "Warrier"
+  ],
+  "denied_names": [
+    "Anil Sharma",
+    "Ashok Mehta",
+    "Deepa Mehta",
+    "Gaurav Gupta",
+    "Harish Rao",
+    "Kiran Rao",
+    "Kunal Shah",
+    "Mahesh Bhat",
+    "Naveen Rao",
+    "Neha Sharma",
+    "Nikhil Kamath",
+    "Rahul Bose",
+    "Rahul Sharma",
+    "Rajesh Sharma",
+    "Rohit Sharma",
+    "Rohit Shetty",
+    "Sanjay Gupta",
+    "Sanjay Shetty",
+    "Sunil Shetty",
+    "Tanvi Shah",
+    "Tara Sharma",
+    "Varun Sharma"
   ]
 }

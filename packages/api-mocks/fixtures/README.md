@@ -15,11 +15,11 @@ CI regenerates it and fails if the committed files differ (job `demo-data`). The
 | Data | Count |
 | --- | --- |
 | Society, blocks (4 towers), units (mixed 2 and 3 BHK) | 1, 4, 200 |
-| People and unit memberships (owners, tenants) | 252, 252 |
+| People and unit memberships (owners, tenants) | 254, 254 |
 | Monthly billing runs (December 2025 to November 2026) | 12 |
 | Invoices: regular, late fee | 2,400, 392 (5 cancelled by credit notes) |
 | Payments and receipts | 2,144 each |
-| Journal entries | 7,428 |
+| Journal entries | 7,429 |
 | Bank statement lines (matched, in suspense, identified) | 480, 2, 1 |
 | Vendors and their monthly bills | 5, 60 |
 | Tickets (all 8 states, all 8 categories), notices, polls | 60, 10, 2 |
@@ -44,9 +44,9 @@ Not built: pool components (the demo policy has none), P-03, P-05, P-13, P-21 (n
 | Bank statement reference | `000000` plus six digits | marked, not a real reference |
 | Address | "1 Sample Road", pincode `000000`, registration `DEMO-REG-0001` | invented |
 | Ids | deterministic UUIDs | derived from a kind and a number |
-| Names | a given name and a family name from `fiction-allowlist.json`, no public figures | a full name may coincide with a real person, which is harmless because nothing else identifies anyone |
+| Names | a given name and a family name from `fiction-allowlist.json`, never a name on its `denied_names` list of well-known public figures | a full name may still coincide with a private person, which is harmless because nothing else identifies anyone. The deny list is best effort and cannot be complete |
 
-`tools/ci/check_fixtures_fiction.py` enforces all of this on every string, and fails on a real-form mobile number, any other email domain, a run of ten or more digits, a real-form IFSC, PAN or GSTIN, a web address outside the reserved names, a token-like string, or a name outside the list. It also fails if the generator source calls `Math.random`, `Date.now`, `new Date`, `performance.now`, `crypto.randomUUID`, `crypto.getRandomValues` or `process.hrtime`. `gitleaks` finds nothing in these files.
+`tools/ci/check_fixtures_fiction.py` enforces all of this on every string, and fails on a real-form mobile number, any other email domain, a run of ten or more digits, a real-form IFSC, PAN or GSTIN, a web address outside the reserved names, a token-like string, a name outside the list or on the deny list, a bank narration whose payer is not a person of the society, or a pincode that is not `000000`. Bank and tax ids are checked in any letter case, and digit runs may be separated by spaces, hyphens or dots. It also fails if the generator source uses the `Date` object, `Intl`, `toLocale*`, `performance.*`, `Math.random`, `randomBytes`, `randomUUID`, `getRandomValues`, `hrtime`, `process.env`, `globalThis` or `require` (with spaces, line breaks or bracket access), or imports `crypto` anywhere except `write.ts`, which needs it only for the manifest hash. `gitleaks` finds nothing in these files.
 
 ## Demo choices, not business rules
 
@@ -64,12 +64,12 @@ The specs are silent on the points below. Each is a choice made to make the demo
 - **Tickets, notices and polls.** Fictional, short, English only, no legal wording. The 8 categories are those of HLP-02. Electrical and Lift are marked safety categories with a 15 minute first response and a 4 hour resolution; the others 60 minutes and 24 hours. Ticket numbers look like `T-000001`.
 - **Settings.** `due_days` 15, late fee settings, ticket re-open 7 days and auto-close 3 days come from the specs. The rest is a demo value: quiet hours 21:00 to 07:00, auto-verify and cash maker-checker limits of Rs 10,000, reminder buckets from calculation section 8, channels, settlement order words, approval bands.
 - **Tokens the contract leaves as free text.** Charge head codes `MAINTENANCE`, `SINKING_FUND` and `LATE_FEE`; payment methods `upi`, `neft`, `imps`, `cash`; verification methods and the journal source types as listed in the schema; the settlement rule `default_v1`; the statement `parsed` keys of the schema comment (`utr`, `unit_token`, `payer_name`); the notice audience `{"all":true}`.
-- **Derived views.** Account balances are positive in the account's normal direction. The dashboard's collection rate is this month's collections over this month's billing in basis points (it can pass 100% when late payers settle older invoices). Aging buckets are counted by days past the due date. The finance summary's `by_mode` is gateway, bank and cash.
+- **Derived views.** Account balances are positive in the account's normal direction. The dashboard's collection rate is this month's collections over this month's billing in basis points (it can pass 100% when late payers settle older invoices). Aging buckets are counted by days past the due date. The finance summary's `by_mode` is gateway, bank and cash. Its `billed_paise` is gross of credit notes (the cancelled late fees are still counted as billed), so billed minus collected minus the credit notes equals outstanding; the specs do not define the field, so this is a demo choice.
 - **The other two shapes** of the spec (60 units, 504 units) exist only in memory for tests. Their policy amounts are demo values too (a flat Rs 1,500 and a flat Rs 400), and no part of them is committed.
 
 ## Notes on the specs
 
-Recorded in issue #138 and the parity follow-up #143; no spec was edited. `seed-and-demo-data.md` says the seed script is `backend/scripts/seed_demo.py`; this ticket builds it in TypeScript here. It calls `+91 90000 0xxxx` a reserved fake range and `@example.in` a safe email domain; neither is reserved, so impossible forms are used instead. Engineering 44.2 says 500 units and the seed spec 504. In the seed spec, the mock API is **section 5** (an earlier note here said section 35, which was a typing error).
+Recorded in issue #138 and the parity follow-up #143; no spec was edited. `seed-and-demo-data.md` says the seed script is `backend/scripts/seed_demo.py`; this ticket builds it in TypeScript here. It calls `+91 90000 0xxxx` a reserved fake range and `@example.in` a safe email domain; neither is reserved, so impossible forms are used instead. Engineering 44.2 says 500 units and the seed spec 504. In the seed spec, the mock API is **section 5**.
 
 ## How the mock handlers use it
 
