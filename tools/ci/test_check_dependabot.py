@@ -188,6 +188,91 @@ class IgnoreRuleTests(unittest.TestCase):
         code, output = run(config(ALL[0], npm, *ALL[2:]))
         self.assertEqual(code, 0, output)
 
+    # Review fixes: the guard must fail closed on every way of writing an ignore rule that it cannot read.
+    def test_chore_a_bare_rule_written_in_flow_style_is_refused(self):
+        npm = entry("npm", rules='    ignore: [{dependency-name: "*"}]\n')
+        code, output = run(config(ALL[0], npm, *ALL[2:]))
+        self.assertEqual(code, 1, output)
+        self.assertIn("block list", output)
+
+    def test_chore_a_rule_list_at_the_same_indent_as_the_ignore_key_is_refused_not_ignored(self):
+        npm = entry("npm", rules='    ignore:\n    - dependency-name: "left-pad"\n')
+        code, output = run(config(ALL[0], npm, *ALL[2:]))
+        self.assertEqual(code, 1, output)
+        self.assertIn("block list", output)
+
+    def test_chore_update_types_written_before_dependency_name_is_refused_not_ignored(self):
+        rules = '    ignore:\n      - update-types: ["version-update:semver-major"]\n        dependency-name: "left-pad"\n'
+        code, output = run(config(ALL[0], entry("npm", rules=rules), *ALL[2:]))
+        self.assertEqual(code, 1, output)
+        self.assertIn("block list", output)
+
+    def test_chore_a_comment_after_the_ignore_key_is_fine(self):
+        rules = PYTHON_RULE.replace("    ignore:\n", "    ignore:  # keep Python on 3.13\n")
+        code, output = run(with_docker(rules))
+        self.assertEqual(code, 0, output)
+
+    def test_chore_a_wildcard_dependency_name_is_refused(self):
+        for name in ("*", "py*", "?ython"):
+            code, output = run(with_docker(PYTHON_RULE + ignore((name, [MAJOR]))[len("    ignore:\n"):]))
+            self.assertEqual(code, 1, name)
+            self.assertIn(f"ignore rule for {name} in docker uses a wildcard", output)
+
+    def test_chore_no_rule_may_ignore_patch_updates_in_any_ecosystem(self):
+        for types in ([PATCH], [MAJOR, PATCH]):
+            code, output = run(config(ALL[0], entry("npm", rules=ignore(("left-pad", types))), *ALL[2:]))
+            self.assertEqual(code, 1, types)
+            self.assertIn(f"ignore rule for left-pad in npm must not cover {PATCH}", output)
+
+    def test_chore_a_quoted_versions_key_is_refused(self):
+        rules = PYTHON_RULE + ignore(("left-pad", [MAJOR], '        "versions": [">= 2"]\n'))[len("    ignore:\n"):]
+        code, output = run(with_docker(rules))
+        self.assertEqual(code, 1, output)
+        self.assertIn("uses versions", output)
+
+    def test_chore_a_trailing_comment_is_not_part_of_the_rule(self):
+        counted = PYTHON_RULE.replace('update-types: ["version-update:semver-minor", "version-update:semver-major"]', 'update-types: ["version-update:semver-minor"]  # version-update:semver-major')
+        code, output = run(with_docker(counted))
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"docker ignore rule for python must cover {MAJOR}", output)
+        harmless = PYTHON_RULE + ignore(("left-pad", [MAJOR], "        # versions: none\n"))[len("    ignore:\n"):]
+        code, output = run(with_docker(harmless))
+        self.assertEqual(code, 0, output)
+
+    def test_chore_a_comment_line_inside_a_live_rule_does_not_count(self):
+        rules = PYTHON_RULE.replace("        update-types", "        # this rule must not cover version-update:semver-patch\n        update-types")
+        code, output = run(with_docker(rules))
+        self.assertEqual(code, 0, output)
+
+    def test_chore_tabs_are_refused(self):
+        code, output = run(with_docker(PYTHON_RULE).replace("      interval", "\t  interval", 1))
+        self.assertEqual(code, 1, output)
+        self.assertIn("tab", output)
+
+    def test_chore_a_second_ignore_section_in_one_entry_is_refused(self):
+        code, output = run(with_docker(PYTHON_RULE + ignore(("left-pad", [MAJOR]))))
+        self.assertEqual(code, 1, output)
+        self.assertIn("more than one ignore section", output)
+
+    def test_chore_a_key_after_the_ignore_section_is_not_read_as_part_of_the_last_rule(self):
+        groups = '    groups:\n      patch-group:\n        update-types:\n          - "patch"\n'
+        code, output = run(with_docker(PYTHON_RULE + groups))
+        self.assertEqual(code, 0, output)
+
+    def test_chore_an_ecosystem_split_over_two_entries_is_read_as_a_whole(self):
+        first = entry("docker", "/infra/docker/api", rules="")
+        second = entry("docker", "/infra/docker/other", rules=PYTHON_RULE)
+        code, output = run(config(*ALL[:3], first, second, ALL[4]))
+        self.assertEqual(code, 0, output)
+
+    def test_chore_an_ecosystem_that_is_not_required_is_still_checked(self):
+        for rules in (ignore(("left-pad", None)), ignore(("left-pad", [MAJOR], '        versions: [">= 2"]\n'))):
+            pip = entry("pip", "/tools/ci", rules=rules)
+            code, output = run(config(*ALL, pip))
+            self.assertEqual(code, 1, rules)
+            self.assertRegex(output, r"has no update-types|uses versions")
+            self.assertIn("in pip", output)
+
     def test_chore_the_real_file_has_both_ignore_rules_and_passes(self):
         text = open(os.path.join(REPO, ".github", "dependabot.yml"), encoding="utf-8").read()
         code_lines = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
