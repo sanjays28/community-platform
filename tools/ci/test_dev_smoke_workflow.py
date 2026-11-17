@@ -7,6 +7,9 @@ DEV_SMOKE_WORKFLOW_FILE points the tests at another file (the proof script uses 
 import json
 import os
 import re
+import stat
+import subprocess
+import tempfile
 import unittest
 
 import yaml
@@ -42,6 +45,9 @@ class DevSmokeWorkflowTests(unittest.TestCase):
         for name, job in data["jobs"].items():
             self.assertEqual(job.get("permissions"), {"contents": "read"}, name)
 
+    def test_w1_s0_03_the_runner_image_is_pinned_not_latest(self):
+        self.assertEqual(workflow()["jobs"]["smoke"]["runs-on"], "ubuntu-24.04")
+
     def test_w1_s0_03_runs_of_one_deployment_do_not_overlap(self):
         concurrency = workflow()["concurrency"]
         self.assertIn("github.event.deployment.id", concurrency["group"])
@@ -57,21 +63,28 @@ class DevSmokeWorkflowTests(unittest.TestCase):
 
     def test_w1_s0_03_it_only_acts_on_a_finished_production_deployment_made_by_the_vercel_app(self):
         condition = workflow()["jobs"]["smoke"]["if"]
-        for needle in ("deployment_status.state == 'success'", "deployment.environment == 'Production'", "deployment_status.creator.login == 'vercel[bot]'"):
+        for needle in ("deployment_status.state == 'success'", "startsWith(github.event.deployment.environment, 'Production')", "deployment_status.creator.login == 'vercel[bot]'"):
             self.assertIn(needle, condition)
+        # All three must hold: joined by and, never by or.
+        body = condition.strip()
+        body = body[3:-2].strip() if body.startswith("${{") else body
+        self.assertNotIn("||", body)
+        self.assertEqual(len(body.split(" && ")), 3, body)
 
     def test_w1_s0_03_event_data_reaches_the_shell_only_through_env(self):
         job = workflow()["jobs"]["smoke"]
         env_values = [str(v) for step in job["steps"] for v in (step.get("env") or {}).values()]
         self.assertTrue(any("github.event.deployment_status.environment_url" in v for v in env_values))
+        self.assertTrue(any("vars.DEV_WEB_URL" in v for v in env_values))
         for step in job["steps"]:
             self.assertNotIn("${{", step.get("run", ""), step.get("name"))
 
     def test_w1_s0_03_it_checks_the_page_the_noindex_header_and_robots_and_the_mock_worker(self):
         run = "\n".join(step.get("run", "") for step in workflow()["jobs"]["smoke"]["steps"])
-        for needle in ("--proto '=https'", "--tlsv1.2", "--max-time", "x-robots-tag", "noindex", "robots.txt", "Disallow: /", "mockServiceWorker.js", "<title>"):
+        for needle in ("set -euo pipefail", "--proto '=https'", "--tlsv1.2", "--max-time", "x-robots-tag", "noindex", "robots.txt", "Disallow: /", "mockServiceWorker.js", "<title>", "= 404"):
             self.assertIn(needle, run, needle)
-        self.assertRegex(run, r"https://\*\)|case .* in\s+https://")
+        self.assertRegex(run, r"https://\*\)")
+        self.assertIn("exit 1", run.split("https://*)", 1)[1].split(";;", 1)[0] + run.split("*)", 1)[1].split(";;", 1)[0])
 
     def test_w1_s0_03_nothing_can_pass_by_ignoring_a_failure_and_the_job_is_short(self):
         body = text()
@@ -84,6 +97,99 @@ class DevSmokeWorkflowTests(unittest.TestCase):
         body = "\n".join(line for line in text().splitlines() if not line.lstrip().startswith("#"))
         self.assertNotRegex(body, r"vercel\.app")
         self.assertNotRegex(body, r"https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+
+STUB_CURL = r"""#!/bin/bash
+# A stand-in for curl that answers from STUB_MODE and records every call in STUB_LOG.
+echo "$*" >> "$STUB_LOG"
+out=""; hdr=""; wcode=0; url=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -D) hdr="$2"; shift 2 ;;
+    -o) out="$2"; shift 2 ;;
+    -w) wcode=1; shift 2 ;;
+    --proto|--max-time) shift 2 ;;
+    -*) shift ;;
+    *) url="$1"; shift ;;
+  esac
+done
+[ "$STUB_MODE" = down ] && exit 22
+case "$url" in
+  */mockServiceWorker.js) if [ "$wcode" = 1 ]; then [ "$STUB_MODE" = worker ] && printf 200 || printf 404; fi; exit 0 ;;
+  */robots.txt) if [ "$STUB_MODE" = allow ]; then printf 'User-Agent: *\nAllow: /\n'; else printf 'User-Agent: *\nDisallow: /\n'; fi; exit 0 ;;
+esac
+if [ -n "$hdr" ]; then
+  { printf 'HTTP/2 200\r\n'; [ "$STUB_MODE" = noheader ] || printf 'X-Robots-Tag: noindex, nofollow, noarchive\r\n'; } > "$hdr"
+fi
+if [ -n "$out" ]; then
+  if [ "$STUB_MODE" = notitle ]; then printf '<html></html>' > "$out"; else printf '<html><head><title>Page</title></head></html>' > "$out"; fi
+fi
+exit 0
+"""
+
+
+class SmokeScriptBehaviourTests(unittest.TestCase):
+    """Runs the script of the workflow under bash with a stub curl and sleep, so the properties are shown by running it."""
+
+    @classmethod
+    def setUpClass(cls):
+        steps = workflow()["jobs"]["smoke"]["steps"]
+        cls.script = "\n".join(step["run"] for step in steps if "run" in step)
+        cls.bin = tempfile.mkdtemp(prefix="w1-s0-03-stubs-")
+        for name, body in (("curl", STUB_CURL), ("sleep", "#!/bin/bash\nexit 0\n")):
+            path = os.path.join(cls.bin, name)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(body)
+            os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+
+    def run_script(self, deployment_url="https://deploy.invalid", dev_web_url="", mode="good"):
+        work = tempfile.mkdtemp(prefix="w1-s0-03-smoke-")
+        log = os.path.join(work, "calls.log")
+        open(log, "w").close()
+        env = {"PATH": self.bin + os.pathsep + "/usr/bin:/bin", "DEPLOYMENT_URL": deployment_url, "DEV_WEB_URL": dev_web_url, "STUB_MODE": mode, "STUB_LOG": log}
+        result = subprocess.run(["bash", "-c", self.script], cwd=work, env=env, capture_output=True, text=True, timeout=60)
+        with open(log, encoding="utf-8") as fh:
+            return result, fh.read()
+
+    def test_w1_s0_03_a_good_deployment_passes(self):
+        result, _ = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_w1_s0_03_an_empty_or_non_https_or_user_info_address_is_refused_before_any_request(self):
+        for url in ("", "http://deploy.invalid", "ftp://deploy.invalid", "deploy.invalid", "https://user@deploy.invalid", "https://user:pw@deploy.invalid", "-oProxy"):
+            result, calls = self.run_script(deployment_url=url)
+            self.assertNotEqual(result.returncode, 0, url)
+            self.assertEqual(calls, "", url)
+
+    def test_w1_s0_03_the_repository_variable_wins_over_the_deployment_address(self):
+        result, calls = self.run_script(deployment_url="https://deploy.invalid", dev_web_url="https://alias.invalid")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("https://alias.invalid/", calls)
+        self.assertNotIn("deploy.invalid", calls)
+
+    def test_w1_s0_03_every_request_is_https_only_and_has_a_timeout(self):
+        _, calls = self.run_script()
+        lines = [line for line in calls.splitlines() if line.strip()]
+        self.assertGreaterEqual(len(lines), 3)
+        for line in lines:
+            self.assertIn("--proto =https", line)
+            self.assertIn("--max-time", line)
+
+    def test_w1_s0_03_each_broken_deployment_makes_the_job_fail(self):
+        for mode in ("noheader", "notitle", "allow", "worker"):
+            result, _ = self.run_script(mode=mode)
+            self.assertNotEqual(result.returncode, 0, mode)
+
+    def test_w1_s0_03_an_unreachable_or_protected_deployment_is_retried_then_fails_with_a_hint(self):
+        result, calls = self.run_script(mode="down")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(len([line for line in calls.splitlines() if "page.html" in line]), 6)
+        self.assertIn("DEV_WEB_URL", result.stdout + result.stderr)
+
+    def test_w1_s0_03_every_page_fetch_is_retried_not_only_the_first(self):
+        script = self.script
+        self.assertRegex(script, r'fetch "\$base/robots.txt"')
+        self.assertIn("for _ in 1 2 3 4 5 6", script.split("fetch()", 1)[1].split("}", 1)[0])
 
 
 class VercelJsonTests(unittest.TestCase):
