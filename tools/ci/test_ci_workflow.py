@@ -203,6 +203,19 @@ class WorkflowTests(unittest.TestCase):
         # The throwaway password is generated in the run and masked; no literal password is written.
         self.assertIn("openssl rand -hex 16", job)
         self.assertIn("::add-mask::", job)
+        # psql over TCP needs the password, and it reaches the container only through the environment of that one command.
+        psql = [line for line in job.splitlines() if " psql " in line]
+        self.assertEqual(len(psql), 1)
+        self.assertIn('exec -T -e PGPASSWORD="$APP_DB_PASSWORD" db psql -h 127.0.0.1', psql[0])
+        # Every use of the variable is one of four known lines: made, masked, exported, passed to psql. Never echoed, logged or written to a file.
+        allowed = ("APP_DB_PASSWORD=$(openssl rand -hex 16)", 'echo "::add-mask::$APP_DB_PASSWORD"', "export APP_DB_PASSWORD APP_DB_PORT=", 'exec -T -e PGPASSWORD="$APP_DB_PASSWORD" db psql')
+        for line in job.splitlines():
+            if "APP_DB_PASSWORD" in line:
+                self.assertTrue(any(a in line for a in allowed), line.strip())
+                if "psql" not in line:
+                    self.assertNotRegex(line, r">\s*[^&\s]", "the password must never be redirected to a file: " + line.strip())
+        self.assertNotIn("GITHUB_ENV", job)
+        self.assertNotIn("GITHUB_OUTPUT", job)
 
     def test_w1_s0_03_the_proof_job_shows_the_docker_checker_fails_on_bad_samples(self):
         proof = read().split("\n  ci-proof:\n", 1)[1].split("\n  ci-gate:\n", 1)[0]
