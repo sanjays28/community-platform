@@ -81,7 +81,7 @@ describe("W1-S0-05 society, blocks, units and people", () => {
       }
     }
     // The names that the security review found in the first fixtures.
-    for (const name of ["Rajesh Sharma", "Varun Sharma", "Naveen Rao", "Sanjay Shetty"]) expect(DENIED_NAMES.has(name)).toBe(true);
+    for (const name of ["Rajesh Sharma", "Varun Sharma", "Naveen Rao", "Sanjay Shetty", "Neha Shetty", "Rajesh Pillai", "Vinay Sharma", "Subhash Bose", "Pooja Hegde", "Mahesh Sharma"]) expect(DENIED_NAMES.has(name)).toBe(true);
   });
 
   it("W1-S0-05 the society address, registration and ids are fictitious and deterministic", () => {

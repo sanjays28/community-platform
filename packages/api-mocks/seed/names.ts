@@ -35,5 +35,5 @@ export const ALL_GIVEN_NAMES: readonly string[] = Object.values(GIVEN_NAMES).fla
 export const DENIED_NAMES: ReadonlySet<string> = new Set([
   "Rohit Sharma", "Rohit Shetty", "Sunil Shetty", "Kiran Rao", "Harish Rao", "Rahul Bose", "Mahesh Bhat", "Deepa Mehta",
   "Sanjay Gupta", "Sanjay Shetty", "Kunal Shah", "Nikhil Kamath", "Varun Sharma", "Rajesh Sharma", "Naveen Rao", "Anil Sharma",
-  "Ashok Mehta", "Rahul Sharma", "Tara Sharma", "Neha Sharma", "Gaurav Gupta", "Tanvi Shah",
+  "Ashok Mehta", "Rahul Sharma", "Tara Sharma", "Neha Sharma", "Gaurav Gupta", "Tanvi Shah", "Neha Shetty", "Rajesh Pillai", "Vinay Sharma", "Subhash Bose", "Pooja Hegde", "Mahesh Sharma",
 ]);

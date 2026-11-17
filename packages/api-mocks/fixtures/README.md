@@ -15,7 +15,7 @@ CI regenerates it and fails if the committed files differ (job `demo-data`). The
 | Data | Count |
 | --- | --- |
 | Society, blocks (4 towers), units (mixed 2 and 3 BHK) | 1, 4, 200 |
-| People and unit memberships (owners, tenants) | 254, 254 |
+| People and unit memberships (owners, tenants) | 247, 247 |
 | Monthly billing runs (December 2025 to November 2026) | 12 |
 | Invoices: regular, late fee | 2,400, 392 (5 cancelled by credit notes) |
 | Payments and receipts | 2,144 each |
@@ -46,7 +46,7 @@ Not built: pool components (the demo policy has none), P-03, P-05, P-13, P-21 (n
 | Ids | deterministic UUIDs | derived from a kind and a number |
 | Names | a given name and a family name from `fiction-allowlist.json`, never a name on its `denied_names` list of well-known public figures | a full name may still coincide with a private person, which is harmless because nothing else identifies anyone. The deny list is best effort and cannot be complete |
 
-`tools/ci/check_fixtures_fiction.py` enforces all of this on every string, and fails on a real-form mobile number, any other email domain, a run of ten or more digits, a real-form IFSC, PAN or GSTIN, a web address outside the reserved names, a token-like string, a name outside the list or on the deny list, a bank narration whose payer is not a person of the society, or a pincode that is not `000000`. Bank and tax ids are checked in any letter case, and digit runs may be separated by spaces, hyphens or dots. It also fails if the generator source uses the `Date` object, `Intl`, `toLocale*`, `performance.*`, `Math.random`, `randomBytes`, `randomUUID`, `getRandomValues`, `hrtime`, `process.env`, `globalThis` or `require` (with spaces, line breaks or bracket access), or imports `crypto` anywhere except `write.ts`, which needs it only for the manifest hash. `gitleaks` finds nothing in these files.
+`tools/ci/check_fixtures_fiction.py` enforces all of this on every string, and fails on a real-form mobile number, any other email domain, a run of ten or more digits, a real-form IFSC, PAN or GSTIN, a web address outside the reserved names, a token-like string, a name outside the list or on the deny list, a bank narration whose payer is not a person of the society, or a pincode that is not `000000`. Bank and tax ids are checked in any letter case, and digit runs may be separated by spaces, hyphens or dots between groups of three or more digits. The scans look for patterns and fail loudly: a future legitimate text that trips one (a notice titled "Event Date", a full stop followed by a capital and a short domain ending, Kannada numerals) is fixed by rewording the text or, with a stated reason, refining the rule. It also fails if the generator source uses the `Date` object, `Intl`, `toLocale*`, `performance.*`, `Math.random`, `randomBytes`, `randomUUID`, `getRandomValues`, `hrtime`, `process.env`, `globalThis` or `require` (with spaces, line breaks or bracket access), or imports `crypto` anywhere except `write.ts`, which needs it only for the manifest hash. `gitleaks` finds nothing in these files.
 
 ## Demo choices, not business rules
 

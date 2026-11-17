@@ -137,7 +137,8 @@ export function buildSociety(shape: Shape, seed: number): BuiltSociety {
       }
       group -= g.weight;
     }
-    for (;;) {
+    for (let attempt = 0; ; attempt++) {
+      if (attempt > 10_000) throw new Error(`no unused name left for language ${language}: the name lists are too small for this society`);
       const given = rng.pick(GIVEN_NAMES[language]);
       const family = rng.pick(FAMILY_NAMES);
       const full = `${given} ${family}`;
