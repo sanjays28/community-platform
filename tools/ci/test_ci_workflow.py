@@ -163,6 +163,81 @@ class WorkflowTests(unittest.TestCase):
         text = "\n".join(lines)
         self.assertLess(text.index("seed-demo"), text.index("git status --porcelain -- packages/api-mocks/fixtures"))
 
+    def test_w1_s0_03_api_image_job_checks_builds_runs_and_tears_down_without_secrets_or_extra_access(self):
+        text = read()
+        self.assertIn("api-image", job_names(text))
+        job = text.split("\n  api-image:\n", 1)[1].split("\n  ci-proof:\n", 1)[0]
+        lines = [line.strip() for line in job.splitlines()]
+        self.assertIn("run: python3 tools/ci/check_infra_docker.py", lines)
+        self.assertIn("--require-hashes -r tools/ci/requirements-ci.txt", job)  # the checker runs in the hashed CI tool environment
+        self.assertIn("docker build -f infra/docker/api/Dockerfile -t api-image-ci:test .", job)
+        for needle in ("/v1/health", "/docs", "/openapi.json", "docker compose -f infra/docker/docker-compose.yml config -q", "up -d --wait", "down -v"):
+            self.assertIn(needle, job, needle)
+        # Ports are published on loopback only, the job has no secret, no login, no extra privilege and cannot pass by ignoring a failure.
+        self.assertNotIn("secrets.", job)
+        for forbidden in ("|| true", "continue-on-error", "--privileged", "--network host", "docker login", "--cap-add", "pull_request_target"):
+            self.assertNotIn(forbidden, job, forbidden)
+        docker_runs = [line for line in job.splitlines() if "docker run" in line]
+        self.assertTrue(docker_runs)
+        for line in docker_runs:
+            for publish in re.findall(r"(?:^|\s)(?:-p|--publish)[ =]([^ ]+)", line):
+                self.assertTrue(publish.startswith("127.0.0.1:"), publish)
+        # Every curl has a time limit, so no step can hang until the job timeout.
+        for line in job.splitlines():
+            if re.search(r"\bcurl\b", line) and "docker" not in line.split("curl", 1)[0]:
+                self.assertIn("--max-time", line, line.strip())
+        # Nested .env files must not be inside the image; the logs are shown when a check fails; a registry hiccup is retried.
+        self.assertIn("nested_env=$(docker exec api-ci find /app -name '.env*')", job)  # its own statement, so a failing command stops the step
+        self.assertIn('test -z "$nested_env"', job)
+        self.assertNotIn('test -z "$(', job)  # a command substitution inside test would let a failing command pass silently
+        self.assertIn("docker logs api-ci", job)
+        self.assertEqual(job.count("for _ in 1 2 3; do"), 2)  # the build and the compose start are each retried
+        self.assertIn("pg_isready -h 127.0.0.1", job)
+        self.assertIn("persist-credentials: false", job)
+        timeout = re.search(r"timeout-minutes: (\d+)", job)
+        self.assertIsNotNone(timeout)
+        self.assertLessEqual(int(timeout.group(1)), 10)
+        # The services are torn down by a trap, so it also happens when a check in the same step fails.
+        self.assertIn("trap 'docker compose -f infra/docker/docker-compose.yml down -v >/dev/null 2>&1' EXIT", job)
+        self.assertLess(job.index("trap 'docker compose"), job.index("up -d --wait"))
+        # The throwaway password is generated in the run and masked; no literal password is written.
+        self.assertIn("openssl rand -hex 16", job)
+        self.assertIn("::add-mask::", job)
+        # psql over TCP needs the password, and it reaches the container only through the environment of that one command.
+        psql = [line for line in job.splitlines() if " psql " in line]
+        self.assertEqual(len(psql), 1)
+        self.assertIn('exec -T -e PGPASSWORD="$APP_DB_PASSWORD" db psql -h 127.0.0.1', psql[0])
+        # Every use of the variable is one of four known lines: made, masked, exported, passed to psql. Never echoed, logged or written to a file.
+        allowed = ("APP_DB_PASSWORD=$(openssl rand -hex 16)", 'echo "::add-mask::$APP_DB_PASSWORD"', "export APP_DB_PASSWORD APP_DB_PORT=", 'exec -T -e PGPASSWORD="$APP_DB_PASSWORD" db psql')
+        for line in job.splitlines():
+            if "APP_DB_PASSWORD" in line:
+                self.assertTrue(any(a in line for a in allowed), line.strip())
+                if "psql" not in line:
+                    self.assertNotRegex(line, r">\s*[^&\s]", "the password must never be redirected to a file: " + line.strip())
+        self.assertNotIn("GITHUB_ENV", job)
+        self.assertNotIn("GITHUB_OUTPUT", job)
+
+    def test_w1_s0_03_the_proof_job_shows_the_docker_checker_fails_on_bad_samples(self):
+        proof = read().split("\n  ci-proof:\n", 1)[1].split("\n  ci-gate:\n", 1)[0]
+        self.assertIn("run-ci.sh", proof)
+        with open(os.path.join(HERE, "..", "ci-proof", "run-ci.sh"), encoding="utf-8") as fh:
+            script = fh.read()
+        for needle in ("check_infra_docker.py", "not pinned by digest", "not bound to 127.0.0.1", "non-root"):
+            self.assertIn(needle, script, needle)
+        for row in ("docker files: an image without a digest", "docker files: the latest tag", "docker files: a port not bound to loopback", "docker files: a literal password",
+                    "docker files: privileged mode", "docker files: the docker socket mounted", "docker files: an image running as root", "docker files: ADD of a URL",
+                    "docker files: a base image without a digest", "docker files: .dockerignore with root-only .env patterns", "dependabot config: no docker entries"):
+            self.assertRegex(script, r'expect_fail_with "' + re.escape(row) + '"', row)
+
+    def test_w1_s0_03_the_proof_script_shows_the_dev_smoke_workflow_fails_on_bad_samples(self):
+        with open(os.path.join(HERE, "..", "ci-proof", "run-ci.sh"), encoding="utf-8") as fh:
+            script = fh.read()
+        for needle in ("DEV_SMOKE_WORKFLOW_FILE", "test_dev_smoke_workflow", "pull_request_target", "secrets.", "continue-on-error"):
+            self.assertIn(needle, script, needle)
+        for row in ("dev-smoke: a secret", "dev-smoke: an action or checkout", "dev-smoke: event data inside the shell script", "dev-smoke: the conditions joined by or",
+                    "dev-smoke: the noindex check removed", "dev-smoke: a non-https address accepted", "dev-smoke: write permission", "dev-smoke: a domain written in the file"):
+            self.assertRegex(script, r'expect_fail_with "' + re.escape(row) + '"', row)
+
     def test_w1_s0_05_makefile_seed_demo_runs_the_generator_and_is_no_longer_the_failing_stub(self):
         with open(os.path.join(HERE, "..", "..", "Makefile"), encoding="utf-8") as fh:
             makefile = fh.read()

@@ -1,0 +1,29 @@
+# What a Docker build may see (W1-S0-03). The API image needs only backend/pyproject.toml, backend/uv.lock, backend/app and config/.
+# Keep secrets and everything else out of the build context.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+.gstack
+node_modules
+**/node_modules
+.next
+**/__pycache__
+**/*.pyc
+**/.venv
+.mypy_cache
+.ruff_cache
+.pytest_cache
+backend/tests
+docs
+web
+packages
+mobile
+tools
+infra
+site

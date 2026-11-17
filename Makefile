@@ -3,7 +3,7 @@
 APP_API_PORT ?= 8000
 APP_WEB_PORT ?= 3000
 
-.PHONY: setup dev test lint tokens check-config gen-client seed-demo
+.PHONY: setup dev test lint tokens check-config gen-client seed-demo services-up services-down services-status
 
 setup:
 	cd backend && uv sync
@@ -43,3 +43,15 @@ gen-client:
 # Regenerates the fictitious Sunrise Residency demo fixtures in packages/api-mocks/fixtures (W1-S0-05). Commit the result.
 seed-demo:
 	pnpm --filter @platform/api-mocks run seed-demo
+
+# Local services (W1-S0-03, decision D-10): PostgreSQL 16 and a mail catcher in Docker, every port on 127.0.0.1 only.
+# Needs Docker and a .env file made from .env.example (it holds names only; set APP_DB_PASSWORD yourself). `make dev` needs neither.
+# Details: docs/06-operations/dev-environment.md. services-down keeps the database volume; nothing here deletes data.
+services-up:
+	docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --wait
+
+services-down:
+	docker compose --env-file .env -f infra/docker/docker-compose.yml down
+
+services-status:
+	docker compose --env-file .env -f infra/docker/docker-compose.yml ps

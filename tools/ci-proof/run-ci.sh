@@ -227,6 +227,89 @@ expect_exit "seed-demo: an unknown shape is refused and writes nothing" 2 node p
 expect_pass "seed-demo: the refused run wrote no file" bash -c '[ -z "$(ls -A "$1")" ]' _ "$TMP/seed-noval"
 expect_exit "seed-demo: a flag with no value is refused" 2 node packages/api-mocks/scripts/seed-demo.ts --out
 
+# 3e. Docker files (W1-S0-03): the real files pass, and each rule fails on a bad sample made from a copy of the real files.
+expect_pass "docker files: the real repository is clean" python3 tools/ci/check_infra_docker.py "$ROOT"
+python3 - "$ROOT" "$TMP" <<'PY'
+import os, re, shutil, sys
+root, tmp = sys.argv[1:3]
+def make(name, compose=lambda s: s, dockerfile=lambda s: s, dockerignore=lambda s: s):
+    base = os.path.join(tmp, "docker-" + name)
+    os.makedirs(os.path.join(base, "infra", "docker", "api"))
+    for rel, fn in (("infra/docker/docker-compose.yml", compose), ("infra/docker/api/Dockerfile", dockerfile), (".dockerignore", dockerignore)):
+        text = open(os.path.join(root, rel), encoding="utf-8").read()
+        with open(os.path.join(base, rel), "w", encoding="utf-8") as fh:
+            fh.write(fn(text))
+make("nodigest", compose=lambda s: re.sub(r"@sha256:[0-9a-f]{64}", "", s, count=1))
+make("latest", compose=lambda s: s.replace("postgres:16.15-trixie", "postgres:" + "late" + "st"))
+make("port", compose=lambda s: s.replace('"127.0.0.1:${APP_DB_PORT:-5432}:5432"', '"5432:5432"'))
+make("password", compose=lambda s: s.replace("${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env (see .env.example)}", "hunter" + "2"))
+make("privileged", compose=lambda s: s.replace("  mail:\n", "  mail:\n    privileged: true\n", 1))
+make("socket", compose=lambda s: s.replace("  mail:\n", "  mail:\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n", 1))
+make("root", dockerfile=lambda s: s.replace("USER 10001\n", ""))
+make("adds", dockerfile=lambda s: s.replace("WORKDIR /app/backend\nCOPY backend/pyproject.toml", "ADD https://example.invalid/x /x\nWORKDIR /app/backend\nCOPY backend/pyproject.toml", 1))
+make("fromdigest", dockerfile=lambda s: re.sub(r"(FROM python:[^ @]+)@sha256:[0-9a-f]{64}( AS runtime)", r"\1\2", s))
+make("envignore", dockerignore=lambda s: "\n".join(l for l in s.splitlines() if ".env" not in l) + "\n")
+make("nestedenv", dockerignore=lambda s: "\n".join(l for l in s.splitlines() if "**/" not in l or ".env" not in l) + "\n")
+# Dependabot: a copy without the docker entries.
+text = open(os.path.join(root, ".github", "dependabot.yml"), encoding="utf-8").read()
+head, *blocks = re.split(r"(?m)^(?=  - package-ecosystem:)", text)
+kept = [b for b in blocks if not re.match(r"\s*- package-ecosystem: \"docker", b)]
+with open(os.path.join(tmp, "dependabot-no-docker.yml"), "w", encoding="utf-8") as fh:
+    fh.write(head + "".join(kept))
+PY
+expect_fail_with "docker files: an image without a digest" "not pinned by digest" python3 tools/ci/check_infra_docker.py "$TMP/docker-nodigest"
+expect_fail_with "docker files: the latest tag" "uses the latest tag" python3 tools/ci/check_infra_docker.py "$TMP/docker-latest"
+expect_fail_with "docker files: a port not bound to loopback" "not bound to 127.0.0.1" python3 tools/ci/check_infra_docker.py "$TMP/docker-port"
+expect_fail_with "docker files: a literal password" "must come from the environment" python3 tools/ci/check_infra_docker.py "$TMP/docker-password"
+expect_fail_with "docker files: privileged mode" "privileged mode is not allowed" python3 tools/ci/check_infra_docker.py "$TMP/docker-privileged"
+expect_fail_with "docker files: the docker socket mounted" "docker socket is mounted" python3 tools/ci/check_infra_docker.py "$TMP/docker-socket"
+expect_fail_with "docker files: an image running as root" "non-root USER" python3 tools/ci/check_infra_docker.py "$TMP/docker-root"
+expect_fail_with "docker files: ADD of a URL" "ADD of a URL" python3 tools/ci/check_infra_docker.py "$TMP/docker-adds"
+expect_fail_with "docker files: a base image without a digest" "not pinned by digest" python3 tools/ci/check_infra_docker.py "$TMP/docker-fromdigest"
+expect_fail_with "docker files: .dockerignore without .env" "does not exclude nested .env" python3 tools/ci/check_infra_docker.py "$TMP/docker-envignore"
+expect_fail_with "docker files: .dockerignore with root-only .env patterns" "does not exclude nested .env" python3 tools/ci/check_infra_docker.py "$TMP/docker-nestedenv"
+mkdir -p "$TMP/docker-empty/infra/docker"
+expect_exit "docker files: nothing to check fails closed" 2 python3 tools/ci/check_infra_docker.py "$TMP/docker-empty"
+expect_pass "dependabot config: the real file covers docker and docker-compose" python3 tools/ci/check_dependabot.py .github/dependabot.yml
+expect_fail_with "dependabot config: no docker entries" "no entry for docker" python3 tools/ci/check_dependabot.py "$TMP/dependabot-no-docker.yml"
+
+# 3f. Dev smoke workflow and vercel.json (W1-S0-03): the real files pass their structure tests, and each safety property fails on
+#     a bad sample made from a copy of the real workflow.
+expect_pass "dev-smoke: the real workflow and vercel.json pass their structure tests" python3 -m unittest tools.ci.test_dev_smoke_workflow
+python3 - "$ROOT" "$TMP" <<'PY'
+import os, sys
+root, tmp = sys.argv[1:3]
+text = open(os.path.join(root, ".github", "workflows", "dev-smoke.yml"), encoding="utf-8").read()
+def write(name, body):
+    with open(os.path.join(tmp, "dev-smoke-" + name + ".yml"), "w", encoding="utf-8") as fh:
+        fh.write(body)
+write("target", text.replace("on:\n  deployment_status:\n", "on:\n  deployment_status:\n  pull_request_" + "target:\n", 1))
+write("secret", text.replace("DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url }}", "DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url }}\n          EXTRA: ${{ " + "secrets." + "TOKEN }}", 1))
+write("action", text.replace("    steps:\n", "    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n", 1))
+write("inline", text.replace('base="${target%/}"', 'base="${{ github.event.deployment_status.environment_url }}"', 1))
+write("ignore", text.replace("set -euo pipefail", "set +" + "e", 1))
+write("either", text.replace(" && startsWith(", " || startsWith(", 1))
+write("nonoindex", text.replace("          grep -i -q '^x-robots-tag:.*noindex' headers.txt\n", "", 1))
+write("anyscheme", text.replace('            *) echo "the address is not an https address"; exit 1 ;;\n', "            *) ;;\n", 1))
+write("continue", text.replace("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    continue-on-" + "error: true\n", 1))
+write("write", text.replace("permissions:\n  contents: read\n\nconcurrency", "permissions:\n  contents: write\n\nconcurrency", 1))
+write("anyone", text.replace(" && github.event.deployment_status.creator.login == 'vercel[bot]'", "", 1))
+write("domain", text.replace("          set -euo pipefail\n", "          set -euo pipefail\n          echo https://example" + ".com\n", 1))
+PY
+smoke_bad() { env DEV_SMOKE_WORKFLOW_FILE="$TMP/dev-smoke-$1.yml" python3 -m unittest tools.ci.test_dev_smoke_workflow; }
+expect_fail_with "dev-smoke: a pull_request_target trigger" "FAIL: test_w1_s0_03_it_runs_only_on_deployment_status" smoke_bad target
+expect_fail_with "dev-smoke: a secret" "FAIL: test_w1_s0_03_it_uses_no_action_no_checkout_and_no_secret" smoke_bad secret
+expect_fail_with "dev-smoke: an action or checkout" "FAIL: test_w1_s0_03_it_uses_no_action_no_checkout_and_no_secret" smoke_bad action
+expect_fail_with "dev-smoke: event data inside the shell script" "FAIL: test_w1_s0_03_event_data_reaches_the_shell_only_through_env" smoke_bad inline
+expect_fail_with "dev-smoke: errors that do not stop the script" "FAIL: test_w1_s0_03_each_broken_deployment_makes_the_job_fail" smoke_bad ignore
+expect_fail_with "dev-smoke: the conditions joined by or" "FAIL: test_w1_s0_03_it_only_acts_on_a_finished_production_deployment_made_by_the_vercel_app" smoke_bad either
+expect_fail_with "dev-smoke: the noindex check removed" "FAIL: test_w1_s0_03_each_broken_deployment_makes_the_job_fail" smoke_bad nonoindex
+expect_fail_with "dev-smoke: a non-https address accepted" "FAIL: test_w1_s0_03_an_empty_or_non_https_or_user_info_address_is_refused_before_any_request" smoke_bad anyscheme
+expect_fail_with "dev-smoke: continue-on-error" "FAIL: test_w1_s0_03_nothing_can_pass_by_ignoring_a_failure_and_the_job_is_short" smoke_bad continue
+expect_fail_with "dev-smoke: write permission" "FAIL: test_w1_s0_03_permissions_are_read_only_at_workflow_and_job_level" smoke_bad write
+expect_fail_with "dev-smoke: runs for any deployment creator" "FAIL: test_w1_s0_03_it_only_acts_on_a_finished_production_deployment_made_by_the_vercel_app" smoke_bad anyone
+expect_fail_with "dev-smoke: a domain written in the file" "FAIL: test_w1_s0_03_no_address_or_domain_is_written" smoke_bad domain
+
 # 4. Brand lint: the product name (read from the config at run time, never written in the repo) and a raw colour.
 NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['product']['name'])" "$BRAND_CONFIG/platform/brand.json")
 for d in good name colour; do mkdir -p "$TMP/brand-$d/backend" "$TMP/brand-$d/web" "$TMP/brand-$d/packages"; done

@@ -196,6 +196,7 @@ This folder is the single source of truth for building CommunityOS, from require
 | File | Purpose |
 | --- | --- |
 | `06-operations/environments-and-access.md` | Environments, accounts, secrets, access policy |
+| `06-operations/dev-environment.md` | Dev environment under D-10: local services, API image, dev web deploy |
 | `06-operations/runbooks.md` | RB-01 to RB-10 |
 | `06-operations/support-playbook.md` | Channels, severity, case recording, FAQ list |
 

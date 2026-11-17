@@ -1,0 +1,64 @@
+name: dev-smoke
+
+# Checks the deployed dev web page after Vercel reports a finished production deployment (W1-S0-03, decision D-10).
+# It has no checkout, no action and no secret, and only reads. The deployment address comes from the event and goes through env;
+# the optional repository VARIABLE DEV_WEB_URL (a plain variable, not a secret; set it in the repository's Actions variables) takes
+# its place when set, because Vercel Authentication also protects the per-deployment address and would answer an anonymous
+# request with 401 (see docs/06-operations/dev-environment.md). The address is refused unless it is https without a user name.
+# The job runs only for a successful Production deployment created by the Vercel app. A deployment cannot be blocked from here
+# (there is no branch protection on this plan); a red run is the alarm, and a skipped run means the condition below did not match.
+# This file never contains a deployment address or a domain (ADR-0005).
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-smoke-${{ github.event.deployment.id }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: smoke
+    if: ${{ github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'Production') && github.event.deployment_status.creator.login == 'vercel[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check the deployed page (answers, says noindex, robots.txt disallows, no mock worker is served)
+        env:
+          DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url }}
+          DEV_WEB_URL: ${{ vars.DEV_WEB_URL }}
+        run: |
+          set -euo pipefail
+          target="${DEV_WEB_URL:-$DEPLOYMENT_URL}"
+          case "$target" in
+            https://*@*) echo "the address must not contain a user name"; exit 1 ;;
+            https://*) ;;
+            *) echo "the address is not an https address"; exit 1 ;;
+          esac
+          base="${target%/}"
+          fetch() {
+            for _ in 1 2 3 4 5 6; do
+              if curl -fsS --proto '=https' --tlsv1.2 --max-time 20 "$@"; then return 0; fi
+              sleep 10
+            done
+            echo "could not fetch it; if Vercel Authentication protects this address, set the repository variable DEV_WEB_URL to the project's production address (docs/06-operations/dev-environment.md)"
+            return 1
+          }
+          fetch -D headers.txt -o page.html "$base/"
+          grep -i -q '^x-robots-tag:.*noindex' headers.txt
+          grep -i -q '<title>[^<][^<]*</title>' page.html
+          fetch "$base/robots.txt" -o robots.txt
+          grep -q '^Disallow: /$' robots.txt
+          sw=000
+          for _ in 1 2 3; do
+            sw=$(curl -s -o /dev/null -w '%{http_code}' --proto '=https' --tlsv1.2 --max-time 20 "$base/mockServiceWorker.js") || sw=000
+            case "$sw" in
+              000|5??) sleep 10 ;;
+              *) break ;;
+            esac
+          done
+          test "$sw" = 404
