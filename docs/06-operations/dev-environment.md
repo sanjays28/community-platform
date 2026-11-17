@@ -17,7 +17,7 @@ No AWS account is opened for this ticket. Nothing here holds real resident data,
 You need Docker (Docker Desktop, or Colima with the Docker command line). `make dev` does not need Docker.
 
 1. Copy `.env.example` to `.env` and set `APP_DB_PASSWORD` to a password of your own. `.env` is ignored by git and by Docker builds, and the repository never contains a real value. Do not paste the file into chats or tickets.
-2. `make services-up` starts PostgreSQL 16 and a mail catcher and waits until both are healthy. `make services-status` shows them. `make services-down` stops them and keeps the database volume.
+2. `make services-up` starts PostgreSQL 16 and a mail catcher and waits until both are healthy. `make services-status` shows them. `make services-down` stops them and keeps the database volume (like the other two it needs the same `.env`, because compose reads the password variable even to stop).
 3. Everything is published on `127.0.0.1` only: the database on `APP_DB_PORT` (default 5432), mail on `APP_MAIL_SMTP_PORT` (1025) and its web page on `APP_MAIL_UI_PORT` (8025).
 
 To erase the local database completely, run `docker compose --env-file .env -f infra/docker/docker-compose.yml down -v` yourself. There is deliberately no make target for it.
@@ -49,7 +49,7 @@ Full digests are in the files. To update an image, take the newest tag that is a
 
 ## Dev web app on Vercel Hobby
 
-Every merge to `main` updates the dev web app on Vercel (Hobby plan, Git integration). Vercel builds `web/` from the repository with the settings in `web/vercel.json`: the same locked install as CI (`--frozen-lockfile --ignore-scripts --ignore-pnpmfile`) and `next build`. There is no Vercel token anywhere in GitHub, and no secret in Vercel's environment variables for this ticket. The only variable is `APP_ENV=dev`.
+Every merge to `main` updates the dev web app on Vercel (Hobby plan, Git integration). Vercel builds `web/` from the repository with the settings in `web/vercel.json`: the same locked install as CI (`--frozen-lockfile --ignore-scripts --ignore-pnpmfile`) and `next build`. There is no Vercel token anywhere in GitHub, and no secret in Vercel's environment variables for this ticket. The only variable is `APP_ENV=dev`. The site is also hidden whenever Vercel's own `VERCEL_ENV` is not `production`, so even a mistaken `APP_ENV=prod` on Preview builds stays hidden. The noindex rules are decided when the app is built or started, so a changed value needs a new deployment.
 
 What it shows: the placeholder pages only. It calls no API, sets no cookie, holds no real data, and the mocks are never part of it (the mock guard in CI keeps them out of app code). The site name on the page comes from `config/platform/brand.json`; no address is written in the repository (ADR-0005).
 
@@ -60,13 +60,14 @@ Who may see it: the production address of a Hobby project cannot be password pro
 1. Sign up at Vercel with GitHub, on the **Hobby** plan. Add no payment card. Turn on two-factor sign-in in Account Settings, Security.
 2. Add New, Project, Import Git Repository. When Vercel asks to install its GitHub App choose **Only select repositories** and pick this repository only.
 3. Project settings: Root Directory `web`; tick **Include source files outside of the Root Directory in the Build Step**; Framework Next.js; Node.js Version 26.x; a neutral project name with a random suffix.
-4. Environment Variables: `APP_ENV` = `dev` for Production and Preview. Add nothing else.
+4. Environment Variables: `APP_ENV` = `dev` for Production and Preview. Add nothing else, and never `prod` for Preview.
 5. Deployment Protection: **Vercel Authentication, Standard Protection** on. Git: Production Branch `main`. Security: keep **Git Fork Protection** on.
 6. GitHub, Settings, Billing and plans: the Actions spending limit stays at $0.
+7. After the first deployment: GitHub, repository Settings, Secrets and variables, Actions, tab Variables, New repository variable `DEV_WEB_URL` with the project's production address (https, no path). It is a plain variable, not a secret, and is never written into the repository. Why: Vercel Authentication also protects the per-deployment address that GitHub reports, so without the variable the smoke check would get a 401 on a healthy site.
 
 ### Checking a deployment
 
-The `dev-smoke` workflow (`.github/workflows/dev-smoke.yml`) runs by itself after Vercel reports a successful Production deployment made by the Vercel app. It checks that the page answers over https, has a title, says `noindex`, that `/robots.txt` disallows everything and that no mock service worker is served. It cannot stop a deployment (the repository has no branch protection on this plan), so a red run is the alarm. It runs only from the default branch, so it starts working after the first merge. If it never appears, look at the repository's Actions page: the run is skipped when the deployment was not a Production deployment or was not created by the Vercel app.
+The `dev-smoke` workflow (`.github/workflows/dev-smoke.yml`) runs by itself after Vercel reports a successful Production deployment made by the Vercel app. It checks that the page answers over https, has a title, says `noindex`, that `/robots.txt` disallows everything and that no mock service worker is served. It cannot stop a deployment (the repository has no branch protection on this plan), so a red run is the alarm. It runs only from the default branch, so it starts working after the first merge. A run is skipped, not failed, when the deployment's environment name does not start with `Production` or the deployment was not created by the Vercel app; a skipped run is grey on the Actions page, so look there after the first deployment and ask for a fix if none ran. It uses `DEV_WEB_URL` when that variable is set, and the address GitHub reports otherwise. It retries each request and refuses an address that is not https or has a user name.
 
 To check by hand, set the address in your shell (never in a file) and run:
 
@@ -81,7 +82,7 @@ Expect the noindex header, `Disallow: /`, and `404`.
 
 ### Limits that could cost money
 
-A Hobby project cannot be billed: Vercel limits it instead (100 deployments a day, and a 30-day wait after a limit is exceeded). Adding a payment card or upgrading is the only way to pay, so do neither. Check the usage page of the project now and then.
+A Hobby project cannot be billed: Vercel limits it instead (100 deployments a day, and a 30-day wait after a limit is exceeded; figures from Vercel's Hobby plan documentation, read on 17 November 2026, so check them again before relying on them). Adding a payment card or upgrading is the only way to pay, so do neither. Check the usage page of the project now and then.
 
 ## Not in this environment yet
 
