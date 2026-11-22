@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@platform/api-client": "workspace:*",
-    "msw": "3.0.4"
+    "msw": "3.0.6"
   },
   "devDependencies": {
     "@types/node": "^26",
