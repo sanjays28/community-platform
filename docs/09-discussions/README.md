@@ -30,3 +30,4 @@ This folder keeps the reasoning behind the project: what was asked, what options
 | `earlier-sessions.md` | Earlier work: BRD, differentiators, mobile, flows, docs structure | Pointers to where each landed |
 | `parked-ideas.md` | Ideas deliberately not added yet | Revisit at the next wave gate |
 | `2026-11-12-block-administration-proposal-v2.md` | Block administration and collection coordination, proposal v2 | Approved as the design baseline (B1 to B7, C1 to C7); ADR-0010, PLT-24, FIN-40 |
+| `2026-11-28-s0-07-prototype-decisions.md` | Navigation, wave tags and ready exception for the W1-S0-07 prototype | PROPOSED, prototype only, not a spec change; D-21 |
