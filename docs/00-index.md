@@ -241,6 +241,7 @@ This folder is the single source of truth for building CommunityOS, from require
 | `09-discussions/2026-11-12-registration-timing.md` | When to register the business |
 | `09-discussions/2026-11-12-skills-evaluation.md` | Evaluation of six Claude skills (Jeffallan/claude-skills) |
 | `09-discussions/2026-11-12-spending-and-claude-offer.md` | Free tiers versus spending; Claude open source offer |
+| `09-discussions/2026-11-28-s0-07-prototype-decisions.md` | PROPOSED decisions for the W1-S0-07 prototype only (D-21); not a spec change |
 | `09-discussions/earlier-sessions.md` | Earlier work (before 12 November 2026 discussions above) |
 | `09-discussions/parked-ideas.md` | Parked ideas (not in the plan yet) |
 
