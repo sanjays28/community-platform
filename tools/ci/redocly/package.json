@@ -4,6 +4,6 @@
   "private": true,
   "description": "CI only: pins the Redocly CLI that lints the API contract. Never shipped.",
   "devDependencies": {
-    "@redocly/cli": "2.77.0"
+    "@redocly/cli": "2.84.0"
   }
 }
